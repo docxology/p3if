@@ -263,11 +263,11 @@ export P3IF_CACHE_ENABLED=true
 export P3IF_DATABASE_TYPE=postgresql
 ```
 
-**Reduce dataset size:**
-```bash
-# Limit relationships for testing
-python scripts/generate_sample_data.py --max-relationships 100
-```
+**Reduce dataset size**
+
+Try the [small version 1 snapshot](../examples/interchange/framework-v1.json)
+as a control. [Validate your snapshot's schema and relationship references](#importexport-issues)
+before comparing behavior with a larger input.
 
 **Check system resources:**
 ```bash
