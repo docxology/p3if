@@ -62,9 +62,7 @@ The P3IF documentation is organized into the following sections:
 - **[API Reference](api/README.md)**: Complete API documentation for the P3IF framework
 - **[Interchange](interchange.md)**: Versioned JSON, sparse analysis, snapshot comparison, native round-trips, and legacy migration
 - [Canonical manuscript and reproduction](manuscript/README.md)
-- **[Interchange methods](studies/METHODS.md)**: Measurement definitions and reproducible corpus and revision examples
-- **[ScienceResearch audit](studies/scienceresearch-audit.md)**: An editorial proposal, reproducible controls, and a protocol for evaluating reviewer performance
-- [Reviewer study preregistration](studies/reviewer-study-preregistration.md) records the cases, allocation, and scoring rules for ScienceResearch and MathEducation. The [technical pilot](studies/reviewer-study-pilot.md) publishes the submissions and scores.
+- Find the interchange methods, software conformance reports, and archived reviewer studies. [Study evidence](studies/README.md)
 
 ## User Guides
 
@@ -103,7 +101,10 @@ The P3IF documentation is organized into the following sections:
 ## Project Reports & Validation
 
 ### Quality Assurance
-- **[Documentation Improvements Summary](DOCUMENTATION_IMPROVEMENTS_SUMMARY.md)**: Historical one-time documentation audit record (2025-09-23) — not a current status surface. For current status see the root [TODO.md](roadmap.md) and [CHANGELOG.md](releases/CHANGELOG.md).
+- Read the September 2025 documentation audit. [Documentation improvements summary](DOCUMENTATION_IMPROVEMENTS_SUMMARY.md)
+- Find the changelog and tagged release. [Release records](releases/README.md)
+- Trace the earlier manuscript layout. [Documentation archive](archive/README.md)
+- See current plans. [Roadmap](roadmap.md)
 - **[FAQ](FAQ.md)**: Frequently asked questions and answers
 
 ## 📋 Current Capabilities

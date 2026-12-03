@@ -20,6 +20,10 @@ Topic-organized tree: `concepts/`, `guides/`, `tutorials/`, `technical/`,
 
 ## Maintenance
 
-Hand-maintained. When adding a guide or tutorial, register it in `docs/README.md`
-and the FAQ navigation. `docs/manuscript/MANUSCRIPT_STATUS.md` records the
-manuscript posture for this repo.
+Register new guides and tutorials in the documentation index and FAQ.
+[Documentation index](README.md) · [FAQ](FAQ.md)
+
+Use the local maintenance guides for study evidence, manuscript sources, release
+records, and archived notes. [Studies](studies/AGENTS.md) ·
+[Manuscript](manuscript/AGENTS.md) · [Releases](releases/AGENTS.md) ·
+[Archive](archive/AGENTS.md)

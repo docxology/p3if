@@ -437,6 +437,9 @@ Currently, P3IF is an open-source project maintained by the research community. 
 - [Getting Started Guide](guides/getting-started.md)
 - [API Documentation](api/README.md)
 - [Tutorial Collection](tutorials/)
+- [Study evidence and protocols](studies/README.md)
+- [Release records](releases/README.md)
+- [Documentation archive](archive/README.md)
 
 **Community:**
 - [GitHub Discussions](https://github.com/docxology/p3if/discussions)
