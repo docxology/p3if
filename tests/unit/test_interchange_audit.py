@@ -1,13 +1,14 @@
 """Bind the public audit to exact bytes and independently stated controls."""
 
 import json
+from cProfile import Profile
 from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
 from p3if.cli import main
-from p3if.interchange import InterchangeError
+from p3if.interchange import InterchangeError, canonical_bytes
 from p3if.interchange_audit import audit_interchange
 
 _EXAMPLE = Path(__file__).resolve().parents[2] / "examples/interchange/framework-v1.json"
@@ -43,7 +44,13 @@ def test_audit_tracks_signed_metric_and_coordinate_changes() -> None:
     relationship["process_id"] = "process.recheck"
     del relationship["strength"]
     target = json.dumps(revised).encode()
-    report = audit_interchange(source, target)
+    profile = Profile()
+    report = profile.runcall(audit_interchange, source, target)
+    # Each snapshot needs one canonical serialization to establish its semantic identity.
+    canonicalizations = sum(
+        entry.callcount for entry in profile.getstats() if entry.code is canonical_bytes.__code__
+    )
+    assert canonicalizations == 2
     assert report.classification == "declared_change"
     assert report.relationship_delta == 0
     changes = {row.kind: row for row in report.changes}
