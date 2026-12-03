@@ -249,6 +249,16 @@ def _compare_group(
     )
 
 
+def _compare_declarations(
+    before: Interchange, after: Interchange
+) -> tuple[tuple[str, ...], tuple[InterchangeChangeGroup, ...]]:
+    """Find framework fields and declaration changes in a validated pair."""
+    left, right = _collections(before), _collections(after)
+    fields = _changed_fields(before.framework, after.framework)
+    groups = tuple(_compare_group(kind, left[kind], right[kind]) for kind in _CHANGE_KINDS)
+    return fields, groups
+
+
 def compare_interchange(before: Interchange, after: Interchange) -> InterchangeComparison:
     """Compare canonical P3IF snapshots by exact stable identities.
 
@@ -269,11 +279,11 @@ def compare_interchange(before: Interchange, after: Interchange) -> InterchangeC
         raise InterchangeError(message)
     before_sha256 = interchange_sha256(before)
     after_sha256 = interchange_sha256(after)
-    left, right = _collections(before), _collections(after)
+    fields, groups = _compare_declarations(before, after)
     return InterchangeComparison(
         framework_id=before.framework.id,
         before_sha256=before_sha256,
         after_sha256=after_sha256,
-        framework_fields=_changed_fields(before.framework, after.framework),
-        groups=tuple(_compare_group(kind, left[kind], right[kind]) for kind in _CHANGE_KINDS),
+        framework_fields=fields,
+        groups=groups,
     )
