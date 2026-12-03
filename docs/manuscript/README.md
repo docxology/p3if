@@ -23,24 +23,34 @@ revision of the synthetic intake graph. It produces the measurements consumed
 by the numbered article. The study reports and preregistrations
 remain available at the links above.
 
-From the P3IF checkout, register a clean worktree in a separate Template checkout.
+Run this from the P3IF checkout. Set `template_dir` to the absolute path of a
+separate Template checkout. Each run creates a fresh P3IF worktree so the
+migration can create `output/data/science-snapshot.json` and preserve the
+evidence from earlier runs.
 
 ```sh
-template_dir=/absolute/path/to/template
-project_dir="$template_dir/projects/working/p3if"
-git -C "$template_dir" switch --detach 87704feae0a4490ef7dad9c931d268e8c30273c2
-mkdir -p "$template_dir/projects/working"
-git worktree add --detach "$project_dir" HEAD
 (
-  cd "$project_dir"
+  set -eu
+  template_dir=/absolute/path/to/template
+  git -C "$template_dir" switch --detach 87704feae0a4490ef7dad9c931d268e8c30273c2
+  mkdir -p "$template_dir/projects/working"
+  project_dir=$(mktemp -d "$template_dir/projects/working/p3if-XXXXXXXX")
+  project_name=${project_dir##*/}
+  git worktree add --detach "$project_dir" HEAD
+  (
+    cd "$project_dir"
+    uv sync --locked --no-dev --python 3.14
+    uv run --no-sync --python 3.14 python -m docs.reproduce_interchange
+  )
+  cd "$template_dir"
   uv sync --locked --no-dev --python 3.14
-  uv run --no-sync --python 3.14 python -m docs.reproduce_interchange
+  uv run --no-sync --python 3.14 python scripts/pipeline/stage_03_render.py --project "working/$project_name"
+  uv run --no-sync --python 3.14 python scripts/pipeline/stage_04_validate.py --project "working/$project_name"
+  printf '\nOutput directory\n%s\n' "$project_dir/output"
 )
-cd "$template_dir"
-uv sync --locked --no-dev --python 3.14
-uv run --no-sync python scripts/pipeline/stage_03_render.py --project working/p3if
-uv run --no-sync python scripts/pipeline/stage_04_validate.py --project working/p3if
 ```
 
-The PDF, HTML, figure, JSON measurements and validation receipts are under
-`projects/working/p3if/output/`. [Template prerequisites](https://github.com/docxology/template/blob/87704feae0a4490ef7dad9c931d268e8c30273c2/docs/RUN_GUIDE.md)
+In the printed output directory, open `pdf/<project-name>_combined.pdf` or
+`web/index.html`. The generated figure, JSON measurements, and validation
+receipts are under `figures/`, `data/`, and `reports/`, respectively.
+[Template prerequisites](https://github.com/docxology/template/blob/87704feae0a4490ef7dad9c931d268e8c30273c2/docs/RUN_GUIDE.md)
