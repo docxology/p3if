@@ -2,8 +2,8 @@
 
 ## System requirements
 
-P3IF requires Python 3.13 or later. The repository selects Python 3.13 for local
-checkouts and tracks its dependencies in `uv.lock`. [Python pin](../../.python-version) ·
+P3IF requires Python 3.13 or later. A local checkout uses CPython 3.15.2 by
+default with uv and resolves dependencies from `uv.lock`. [Python pin](../../.python-version) ·
 [Package metadata](../../pyproject.toml) · [Dependency lock](../../uv.lock)
 
 ## Install from a local checkout

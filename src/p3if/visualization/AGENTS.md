@@ -12,10 +12,9 @@ not here; [`README.md`](README.md) documents each visualization type.
   --output-dir DIR`. Committed run snapshots are not hand-edited; regenerate
   instead.
 - Behavior changes need tests under `tests/visualization/` (layout described in
-  `tests/visualization/README.md`). CI
-  (`.github/workflows/ci.yml`) runs `pytest tests/ -v` on Python 3.13–3.14 along
-  with `ruff check`, `black --check`, and `mypy`. The suite exercises the generator
-  APIs; no job reviews rendered appearance, so a green run is not a visual review.
+  `tests/visualization/README.md`). The tracked workflow configures the test
+  suite, linting, and type checks on Python 3.13, 3.14, and 3.15.2. The suite
+  exercises the generator APIs.
 - Package rules, typing, and docstring conventions are in
   [`../AGENTS.md`](../AGENTS.md) and the [root guide](../../../AGENTS.md).
 

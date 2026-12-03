@@ -96,13 +96,15 @@ graph TD
 
 ## Quick Start
 
-P3IF requires Python 3.13 or later. The tracked CI definition includes the full lint, type, and test gate on Python 3.13 and 3.14. The locked offline interchange workflow also runs on CPython 3.15 on Linux x86-64.
+P3IF requires Python 3.13 or later. Local checkouts use CPython 3.15.2
+by default with uv. The tracked CI workflow configures lint, type, test, and
+build jobs for Python 3.13, 3.14, and 3.15.2.
 
 From a source checkout, prepare the locked runtime and check the example snapshot.
 
 ```sh
-uv sync --locked --no-dev --python 3.15
-uv run --no-sync --python 3.15 p3if validate examples/interchange/framework-v1.json
+uv sync --locked --no-dev
+uv run --no-sync p3if validate examples/interchange/framework-v1.json
 ```
 
 The manuscript guide runs the ScienceResearch and synthetic archive examples
