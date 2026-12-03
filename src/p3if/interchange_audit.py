@@ -19,8 +19,8 @@ from .interchange_analysis import (
     CoordinateCoverage,
     InterchangeAnalysis,
     MetricCoverage,
+    _compare_declarations,
     analyze_interchange,
-    compare_interchange,
 )
 
 _AUDIT_CONFIG = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -155,8 +155,7 @@ def audit_interchange(before: bytes, after: bytes) -> InterchangeAudit:
     changes: tuple[ChangeCounts, ...]
     if earlier.semantic_sha256 != later.semantic_sha256:
         classification = "declared_change"
-        delta = compare_interchange(first, second)
-        framework_fields = delta.framework_fields
+        framework_fields, groups = _compare_declarations(first, second)
         changes = (
             ChangeCounts(kind="framework", modified=int(bool(framework_fields))),
             *(
@@ -167,7 +166,7 @@ def audit_interchange(before: bytes, after: bytes) -> InterchangeAudit:
                     modified=len(group.modified),
                     rewired=sum(item.rewired for item in group.modified),
                 )
-                for group in delta.groups
+                for group in groups
             ),
         )
     else:
