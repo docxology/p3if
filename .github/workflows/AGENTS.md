@@ -2,7 +2,7 @@
 
 CI workflow definitions. `ci.yml` is the only workflow: one `test` job that checks
 `uv.lock`, installs the locked environment (`uv lock --check`, `uv sync --frozen`) and
-runs the lint, type, test and build gate on Python 3.13 and 3.14.
+defines the lint, type, test, and build steps for Python 3.13, 3.14, and 3.15.2.
 
 - The gate, in order: `ruff check src tests`, `black --check src tests`,
   `mypy src/p3if --ignore-missing-imports`, `pytest tests/ --cov=p3if

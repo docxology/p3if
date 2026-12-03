@@ -15,5 +15,5 @@ interactive, animated, portals). `py.typed` marks the package as typed.
 - Subpackage guides: [`core/AGENTS.md`](core/AGENTS.md), [`data/AGENTS.md`](data/AGENTS.md),
   [`orchestrators/AGENTS.md`](orchestrators/AGENTS.md), [`utils/AGENTS.md`](utils/AGENTS.md),
   [`visualization/AGENTS.md`](visualization/AGENTS.md).
-- Tests live under `tests/`, never inside the package; CI runs them on Python
-  3.13–3.14.
+- Tests live under `tests/`. The tracked workflow defines test jobs for
+  Python 3.13, 3.14, and 3.15.2.

@@ -5,8 +5,8 @@ The test suite: `unit/`, `integration/`, `data/`, `utils/`, `fixtures/`, and
 layout (`testpaths = tests`, `pythonpath = src`) and defines the markers `unit`,
 `integration`, `visualization`, and `slow`.
 
-- The [tracked CI workflow](../.github/workflows/ci.yml) configures Python 3.13
-  and 3.14. Use its full local qualification commands for a change.
+- The [tracked CI workflow](../.github/workflows/ci.yml) configures Python 3.13,
+  3.14, and 3.15.2. Use its full local qualification commands for a change.
 
   - **Install dependencies** runs `uv lock --check` and `uv sync --frozen`.
   - **Run linting** runs `uv run --no-sync ruff check src tests` and

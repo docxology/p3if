@@ -213,7 +213,7 @@ def test_create_pattern_with_metadata():
 Tests are designed to work with CI/CD pipelines:
 
 The [tracked CI workflow](../.github/workflows/ci.yml) configures linting, type
-checking, and tests for Python 3.13 and 3.14. Use its pinned commands when
+checking, and tests for Python 3.13, 3.14, and 3.15.2. Use its pinned commands when
 running the corresponding checks locally.
 
 ## Debugging Tests

@@ -154,4 +154,4 @@ outputs/p3if_run_{timestamp}/
 └── logs/
 ```
 
-Supported runtime: Python 3.13+; CI tests Python 3.13 and 3.14.
+P3IF supports Python 3.13 or later. The tracked CI workflow configures Python 3.13, 3.14, and 3.15.2.
