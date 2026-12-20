@@ -5,15 +5,15 @@ The [interchange methods note](../studies/METHODS.md) defines the measurements a
 The [reviewer study preregistration](../studies/reviewer-study-preregistration.md) freezes the cases and scoring rules and separates the technical pilot from the planned human study.
 
 
-The [technical reviewer pilot](../studies/reviewer-study-pilot.md) reports the two-domain crossover and provides the raw submissions and reproducible scores.
+The [technical reviewer pilot](../studies/reviewer-study-pilot.md) reports the two-domain crossover and provides the raw submissions and reproducible scores. [Archived pilot artifacts](reviewer-study-pilot/README.md)
 
 The [held-out conformance follow-up](../studies/held-out-conformance.md) verifies compound changes, transport identity, and exact citations across 16 new snapshot pairs. Its [registration](../studies/held-out-preregistration.md) and receipts let readers reproduce the technical checks.
 
-The [masked held-out model comparison](../studies/held-out-reviewer.md) archives four independent model submissions, the packet inventory, and the matched results for P3IF audit and transition versus a stable-ID diff.
+The [masked held-out model comparison](../studies/held-out-reviewer.md) archives four independent model submissions, the packet inventory, and the matched results for P3IF audit and transition versus a stable-ID diff. [Archived held-out reviewer artifacts](held-out-reviewer/README.md)
 
-The [citation accuracy and review effort comparison](../studies/citation-effort-results.md) publishes four masked model sessions on new revisions, their raw reader logs, and exact reproduction commands.
+The [citation accuracy and review effort comparison](../studies/citation-effort-results.md) publishes four masked model sessions on new revisions, their raw reader logs, and exact reproduction commands. [Archived citation-effort artifacts](citation-effort/README.md)
 
-The [source navigation ablation](../studies/navigation-ablation-results.md) isolates the navigation array on fresh held-out revisions and publishes exact citation scores, measured reader effort, and live FOLIO verification.
+The [source navigation ablation](../studies/navigation-ablation-results.md) isolates the navigation array on fresh held-out revisions and publishes exact citation scores, measured reader effort, and live FOLIO verification. [Archived navigation-ablation artifacts](navigation-ablation/README.md)
 
 ## Render the manuscript
 
