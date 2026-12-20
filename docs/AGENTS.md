@@ -13,7 +13,7 @@ Topic-organized tree: `concepts/`, `guides/`, `tutorials/`, `technical/`,
 
 ## Conventions observed
 
-- Root `.cursorrules` and `CLAUDE.md`/`PAI.md` carry agent conventions; consult before code changes.
+- Start with the [repository guide](../AGENTS.md) and the closest guide to the files you are changing.
 - Docs links are relative; keep them verified against actual filenames (several
   aspirational links previously pointed at nonexistent pages — they are now marked
   "needs owner input" rather than left broken).
