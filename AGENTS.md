@@ -1,5 +1,7 @@
 # P3IF AI Agent Development Guide
 
+Use this shared guide with the directory guide nearest the files you are changing. Follow the test requirements below and identify the format or visualization influenced by a change.
+
 This document provides comprehensive guidance for AI agents (including Large Language Models and autonomous systems) working on the P3IF (Properties, Processes, and Perspectives Inter-Framework) codebase.
 
 ## 🎯 P3IF Overview for AI Agents
