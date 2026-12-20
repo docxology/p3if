@@ -547,3 +547,7 @@ By following these guidelines, AI agents can contribute high-quality, well-docum
 
 
 P3IF supports Python 3.13 or later. The tracked CI workflow configures Python 3.13, 3.14, and 3.15.2.
+
+## Repository-wide test and import conventions
+
+Use real implementations in tests. Avoid mocks and stubs, and keep synthetic input fixtures small and reproducible. Import package modules by their absolute `p3if` paths. The directory guides describe the allowed test fixtures and module-specific checks.
