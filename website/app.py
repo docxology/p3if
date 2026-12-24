@@ -12,12 +12,13 @@ to explore and interact with the P3IF framework, including:
 """
 
 import os
+import secrets
 import markdown
 import logging
-from pathlib import Path
 from flask import Flask, render_template, request, send_from_directory, abort
 
 # Import route modules
+from website.paths import OUTPUT_ROOT
 from website.routes.docs import docs_bp
 from website.routes.domains import domains_bp
 from website.routes.visualizations import viz_bp
@@ -27,12 +28,6 @@ from website.routes.viz_generate import viz_generate_bp
 # Ensure directories exist
 os.makedirs(os.path.join(os.path.dirname(__file__), 'logs'), exist_ok=True)
 
-# Set the project root
-PROJECT_ROOT = Path(__file__).parent.parent
-DOCS_ROOT = PROJECT_ROOT / 'docs'
-OUTPUT_ROOT = PROJECT_ROOT / 'outputs'
-DOMAINS_ROOT = PROJECT_ROOT / 'data' / 'domains'
-
 def create_app(testing=False):
     """Create and configure the Flask application."""
     from flask import jsonify
@@ -41,7 +36,8 @@ def create_app(testing=False):
                 static_folder="static",
                 template_folder="templates")
 
-    # Set a secret key for session management
+    # Set a secret key for session management. Outside testing, never fall back
+    # to a shared constant: generate an ephemeral per-process key when unset.
     secret_key = os.environ.get('FLASK_SECRET_KEY')
     if not secret_key:
         if testing:
@@ -49,11 +45,11 @@ def create_app(testing=False):
         else:
             import warnings
             warnings.warn(
-                "FLASK_SECRET_KEY not set — using insecure development key. "
-                "Set FLASK_SECRET_KEY environment variable in production.",
+                "FLASK_SECRET_KEY not set — using an ephemeral per-process key. "
+                "Set FLASK_SECRET_KEY to keep sessions valid across restarts.",
                 stacklevel=2,
             )
-            app.secret_key = 'p3if-development-key'
+            app.secret_key = secrets.token_hex(32)
     else:
         app.secret_key = secret_key
 
@@ -158,7 +154,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 if __name__ == '__main__':
-    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', host='0.0.0.0', port=5000, 
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1',
+           host=os.environ.get('P3IF_HOST', '127.0.0.1'), port=5000,
            extra_files=None,  # Don't watch any extra files
            use_reloader=True,
            reloader_interval=1,

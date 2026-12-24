@@ -7,8 +7,7 @@ import csv
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 import networkx as nx
-from p3if.core.framework import P3IFFramework
-from .common import API_BASE_URL, API_AVAILABLE, handle_api_errors, validate_json
+from .common import load_framework, API_BASE_URL, API_AVAILABLE, handle_api_errors, validate_json
 
 logger = logging.getLogger(__name__)
 export_api_bp = Blueprint("api_export", __name__)
@@ -31,7 +30,7 @@ def export_data():
         domains = params.get("domains", [])
         include_relationships = params.get("include_relationships", True)
 
-        framework = P3IFFramework()
+        framework = load_framework()
 
         if export_format.lower() == "json":
             if domains:

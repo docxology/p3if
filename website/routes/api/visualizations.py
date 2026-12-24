@@ -2,6 +2,7 @@
 Visualization capabilities and generation API routes.
 """
 import logging
+import os
 import uuid
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
@@ -9,6 +10,18 @@ from .common import API_BASE_URL, API_VERSION, handle_api_errors, validate_json
 
 logger = logging.getLogger(__name__)
 visualizations_api_bp = Blueprint("api_visualizations", __name__)
+
+_storage = None
+
+
+def _get_storage():
+    """Return the shared VisualizationStorage instance for this process."""
+    global _storage
+    if _storage is None:
+        from p3if.utils.storage import VisualizationStorage
+
+        _storage = VisualizationStorage(os.environ.get("P3IF_VIZ_STORAGE_PATH") or None)
+    return _storage
 
 
 @visualizations_api_bp.route(f"{API_BASE_URL}/visualizations")
@@ -73,19 +86,31 @@ def generate_visualization():
                 "status_code": 400,
             }), 400
 
+        viz_id = str(uuid.uuid4())
+        requested_at = datetime.now(timezone.utc).isoformat()
+        storage = _get_storage()
+        storage.save_visualization(
+            viz_id,
+            {
+                "status": "pending",
+                "progress": 0,
+                "type": visualization_type,
+                "parameters": params,
+                "created_at": requested_at,
+            },
+        )
+
         return jsonify({
             "status": "success",
             "data": {
-                "visualization_id": str(uuid.uuid4()),
+                "visualization_id": viz_id,
                 "type": visualization_type,
-                "status": "generating",
-                "estimated_completion": "2024-01-01T00:00:00Z",
+                "status": "pending",
                 "parameters": params,
                 "output_formats": ["html", "json"],
-                "estimated_size": "2.5 MB",
             },
             "metadata": {
-                "requested_at": datetime.now(timezone.utc).isoformat(),
+                "requested_at": requested_at,
                 "api_version": API_VERSION,
             },
         })
@@ -104,8 +129,7 @@ def generate_visualization():
 def get_visualization_status(viz_id: str):
     """Get the status of a visualization generation request."""
     try:
-        from p3if.utils.storage import VisualizationStorage
-        storage = VisualizationStorage()
+        storage = _get_storage()
 
         viz_status = storage.get_visualization_status(viz_id)
         if not viz_status:

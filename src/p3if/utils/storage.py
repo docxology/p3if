@@ -485,16 +485,7 @@ class VisualizationStorage:
         if viz_data:
             return viz_data
 
-        # Return a default "completed" status for any viz_id (for demo/testing purposes)
-        # In production, this would query actual storage
-        return {
-            "status": "completed",
-            "progress": 100,
-            "type": "unknown",
-            "generated_at": datetime.now().isoformat(),
-            "expires_at": None,
-            "processing_time": 0.5,
-        }
+        return None
 
     def get_visualization_files(self, viz_id: str) -> list[dict[str, Any]]:
         """
@@ -509,12 +500,8 @@ class VisualizationStorage:
         viz_data = self._visualizations.get(viz_id, {})
         files = viz_data.get("files", [])
 
-        # Return default files if none stored
         if not files or not isinstance(files, list):
-            return [
-                {"url": f"/output/visualizations/{viz_id}/index.html", "type": "html"},
-                {"url": f"/output/visualizations/{viz_id}/data.json", "type": "json"},
-            ]
+            return []
 
         return [dict(f) if isinstance(f, dict) else {"url": str(f)} for f in files]
 

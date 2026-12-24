@@ -4,8 +4,7 @@ Pattern analysis API routes.
 import logging
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify
-from p3if.core.framework import P3IFFramework
-from .common import API_BASE_URL, handle_api_errors
+from .common import load_framework, API_BASE_URL, handle_api_errors
 
 logger = logging.getLogger(__name__)
 analysis_api_bp = Blueprint("api_analysis", __name__)
@@ -16,7 +15,7 @@ analysis_api_bp = Blueprint("api_analysis", __name__)
 def analyze_patterns():
     """Perform comprehensive pattern analysis."""
     try:
-        framework = P3IFFramework()
+        framework = load_framework()
 
         try:
             from p3if.core.analysis.meta import MetaAnalyzer

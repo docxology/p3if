@@ -5,7 +5,8 @@ import json
 import logging
 from pathlib import Path
 from datetime import datetime, timezone
-from flask import Blueprint, jsonify, current_app
+from flask import Blueprint, jsonify
+from website.paths import DOMAINS_ROOT
 from .common import API_BASE_URL, handle_api_errors
 
 logger = logging.getLogger(__name__)
@@ -16,7 +17,7 @@ domains_api_bp = Blueprint("api_domains", __name__)
 @handle_api_errors
 def get_domains():
     """Get list of all available domains with enhanced metadata."""
-    domains_dir = Path(current_app.root_path).parent / "data" / "domains"
+    domains_dir = DOMAINS_ROOT
     index_path = domains_dir / "index.json"
 
     domains = []
@@ -93,7 +94,7 @@ def get_domains():
 @handle_api_errors
 def get_domain(domain_id: str):
     """Get detailed data for a specific domain."""
-    domains_dir = Path(current_app.root_path).parent / "data" / "domains"
+    domains_dir = DOMAINS_ROOT
 
     domain_id = Path(domain_id).name
     domain_path = (domains_dir / f"{domain_id}.json").resolve()

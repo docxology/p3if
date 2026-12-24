@@ -94,15 +94,15 @@ class TestHealthEndpoint:
 class TestFrameworkEndpoints:
     """Test cases for framework-related endpoints."""
 
-    def test_get_metrics_empty_framework(self, client):
-        """Test getting metrics for empty framework."""
+    def test_get_metrics_from_domain_data(self, client):
+        """Metrics reflect the committed domain library rather than an empty framework."""
         response = client.get("/api/v2/framework/metrics")
 
         assert response.status_code == 200
         data = response.get_json()
         assert data["status"] == "success"
-        assert data["data"]["total_patterns"] == 0
-        assert data["data"]["total_relationships"] == 0
+        assert data["data"]["total_patterns"] > 0
+        assert data["data"]["total_relationships"] > 0
 
     def test_get_metrics_with_data(self, client, framework_with_data):
         """Test getting metrics for framework with data."""
@@ -157,31 +157,26 @@ class TestFrameworkEndpoints:
 class TestPatternEndpoints:
     """Test cases for pattern-related endpoints."""
 
-    def test_get_patterns_empty(self, client):
-        """Test getting patterns from empty framework."""
-        response = client.get("/api/v2/patterns")
+    def test_get_patterns_serves_domain_data(self, client):
+        """Patterns are loaded from the committed data/domains library."""
+        response = client.get("/api/v2/patterns?limit=5")
 
         assert response.status_code == 200
         data = response.get_json()
         assert data["status"] == "success"
-        assert data["data"]["patterns"] == []
-        assert data["data"]["total_count"] == 0
+        assert data["data"]["total_count"] > 0
+        assert len(data["data"]["patterns"]) == 5
 
-    def test_get_patterns_with_data(self, client, populated_framework):
-        """Test getting patterns with data."""
-        # Note: The API route creates its own framework instance,
-        # so this tests the real empty framework behavior
-        response = client.get("/api/v2/patterns")
+    def test_get_patterns_pagination(self, client):
+        """Pagination metadata reflects the populated library."""
+        response = client.get("/api/v2/patterns?limit=5&offset=5")
 
         assert response.status_code == 200
         data = response.get_json()
         assert data["status"] == "success"
-        assert "patterns" in data["data"]
-        assert "total_count" in data["data"]
-        assert "returned_count" in data["data"]
-        # Empty framework will have 0 patterns
-        assert data["data"]["total_count"] == 0
-        assert len(data["data"]["patterns"]) == 0
+        assert data["data"]["pagination"]["offset"] == 5
+        assert data["data"]["pagination"]["limit"] == 5
+        assert data["data"]["pagination"]["has_more"] is True
 
     def test_get_patterns_with_filters(self, client):
         """Test getting patterns with query filters."""
@@ -220,34 +215,32 @@ class TestPatternEndpoints:
         assert data["status"] == "error"
         assert "not found" in data["message"].lower()
 
+    def test_get_pattern_from_domain_library(self, client):
+        """A pattern id from the committed domain library resolves with relationships."""
+        listing = client.get("/api/v2/patterns?limit=1").get_json()
+        pattern_id = listing["data"]["patterns"][0]["id"]
+
+        response = client.get(f"/api/v2/patterns/{pattern_id}")
+
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["status"] == "success"
+        assert data["data"]["pattern"]["id"] == pattern_id
+        assert isinstance(data["data"]["relationships"], list)
+
 
 class TestRelationshipEndpoints:
     """Test cases for relationship-related endpoints."""
 
-    def test_get_relationships_empty(self, client):
-        """Test getting relationships from empty framework."""
-        response = client.get("/api/v2/relationships")
+    def test_get_relationships_serves_domain_data(self, client):
+        """Relationships are loaded from the committed data/domains library."""
+        response = client.get("/api/v2/relationships?limit=5")
 
         assert response.status_code == 200
         data = response.get_json()
         assert data["status"] == "success"
-        assert data["data"]["relationships"] == []
-        assert data["data"]["total_count"] == 0
-
-    def test_get_relationships_with_data(self, client, populated_framework):
-        """Test getting relationships with data."""
-        # Note: The API route creates its own framework instance,
-        # so this tests the real empty framework behavior
-        response = client.get("/api/v2/relationships")
-
-        assert response.status_code == 200
-        data = response.get_json()
-        assert data["status"] == "success"
-        assert "relationships" in data["data"]
-        assert "total_count" in data["data"]
-        # Empty framework will have 0 relationships
-        assert data["data"]["total_count"] == 0
-        assert len(data["data"]["relationships"]) == 0
+        assert data["data"]["total_count"] > 0
+        assert len(data["data"]["relationships"]) == 5
 
     def test_get_relationships_with_filters(self, client):
         """Test getting relationships with filters."""
@@ -362,23 +355,48 @@ class TestVisualizationEndpoints:
         assert "visualization_id" in data["data"]
         assert data["data"]["type"] == "cube_3d"
 
-    def test_get_visualization_status(self, client):
-        """Test getting visualization generation status."""
-        viz_id = "test_viz_id"
-        response = client.get(f"/api/v2/visualizations/{viz_id}/status")
+    def test_get_visualization_status_unknown_is_not_found(self, client):
+        """Unknown visualization IDs return 404 instead of a fabricated status."""
+        response = client.get("/api/v2/visualizations/does-not-exist/status")
 
-        # Should return 200 (VisualizationStorage returns default completed status)
-        # or 404 if storage doesn't have the viz_id
-        assert response.status_code in [200, 404]
+        assert response.status_code == 404
         data = response.get_json()
+        assert data["status"] == "error"
+        assert "no visualization found" in data["message"].lower()
 
-        if response.status_code == 200:
-            assert data["status"] == "success"
-            assert data["data"]["visualization_id"] == viz_id
-            assert "status" in data["data"]
-            assert "progress" in data["data"]
-        else:
-            assert data["status"] == "error"
+    def test_generated_visualization_status_is_tracked(self, client):
+        """A generated request can be queried and has no fabricated files."""
+        create_response = client.post("/api/v2/visualizations/generate", json={"type": "cube_3d"})
+        assert create_response.status_code == 200
+        viz_id = create_response.get_json()["data"]["visualization_id"]
+
+        response = client.get(f"/api/v2/visualizations/{viz_id}/status")
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["status"] == "success"
+        assert data["data"]["visualization_id"] == viz_id
+        assert data["data"]["status"] == "pending"
+        assert data["data"]["output_files"] == []
+
+    def test_stored_visualization_returns_real_files(self, client):
+        """Stored file URLs are returned verbatim, without fabricated defaults."""
+        from website.routes.api.visualizations import _get_storage
+
+        _get_storage().save_visualization(
+            "stored-viz",
+            {
+                "status": "completed",
+                "progress": 100,
+                "type": "cube_3d",
+                "files": [{"url": "/output/stored-viz/index.html", "type": "html"}],
+            },
+        )
+
+        response = client.get("/api/v2/visualizations/stored-viz/status")
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["data"]["status"] == "completed"
+        assert data["data"]["output_files"] == ["/output/stored-viz/index.html"]
 
 
 class TestExportEndpoints:
@@ -585,3 +603,26 @@ class TestIntegration:
         # All should return proper HTTP status codes
         for status_code in error_responses:
             assert status_code in [200, 400, 404, 405, 500]
+
+
+class TestOpenApiSpec:
+    """Test cases for the published OpenAPI contract."""
+
+    def test_spec_lists_every_registered_api_route(self, client, app):
+        """Every registered /api/v2 route appears in the OpenAPI paths."""
+        import re
+
+        response = client.get("/api/v2/openapi.json")
+
+        assert response.status_code == 200
+        paths = response.get_json()["paths"]
+
+        registered = {
+            re.sub(r"<([^>]+)>", r"{\1}", rule.rule.replace("/api/v2", "")) or "/"
+            for rule in app.url_map.iter_rules()
+            if rule.rule.startswith("/api/v2")
+        }
+        assert registered
+        assert registered == set(paths)
+        for route in registered:
+            assert "get" in paths[route] or "post" in paths[route]

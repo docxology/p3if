@@ -1,24 +1,10 @@
 # P3IF API Reference
 
-This document provides comprehensive documentation for the P3IF (Properties, Processes, and Perspectives Inter-Framework) API, including current implementation status and available endpoints.
-
-## 🚀 Current Implementation Status
-
-### ✅ Implemented Features
-- **Core Data Models**: BasePattern, Property, Process, Perspective, Relationship with Pydantic V2
-- **Framework Operations**: Pattern management, relationship analysis, cross-domain integration
-- **Visualization Generation**: PNG, GIF, and interactive HTML output
-- **Performance Optimization**: Caching, concurrency, and memory management
-- **Output Organization**: Session-based file organization with metadata
-
-### 🚧 In Development
-- **Authentication System**: Token-based authentication framework
-- **Real-time Updates**: WebSocket support for live visualization updates
-- **Advanced Analytics**: Machine learning-based pattern recognition
-
-## Overview
-
-The P3IF API provides RESTful endpoints for interacting with P3IF data, generating visualizations, and performing analysis. The API is designed to be language-agnostic and supports JSON for data exchange.
+The P3IF web portal exposes a small JSON API (v2) implemented by the Flask
+blueprints in [`website/routes/api/`](../../website/routes/api/). This document
+describes the endpoints that actually exist. The implemented route definitions
+are the source of truth; the published contract is also available at runtime
+from `GET /api/v2/openapi.json`.
 
 ## Base URL
 
@@ -26,488 +12,172 @@ The P3IF API provides RESTful endpoints for interacting with P3IF data, generati
 http://localhost:5000/api/v2
 ```
 
-## Authentication
+## Authentication and network exposure
 
-Currently, the API uses simple token-based authentication for development environments. Production deployments should implement OAuth 2.0 or similar enterprise authentication.
+There is **no authentication**. The API is an unauthenticated local read layer
+and must not be exposed as a public surface. The development server binds to
+loopback (`127.0.0.1`) by default; set `P3IF_HOST` to opt in to another
+interface and `P3IF_CORS_ORIGINS` (comma-separated) to change the CORS
+allow-list. `FLASK_SECRET_KEY` should be set for the HTML portal's session
+cookie; when unset, the portal generates an ephemeral per-process key.
 
-### Headers
+## Response envelope
 
-All API requests should include:
+Successful JSON endpoints return:
 
-```http
-Content-Type: application/json
-Authorization: Bearer <your-api-token>
+```json
+{
+  "status": "success",
+  "data": {},
+  "metadata": {}
+}
 ```
 
-## Core Endpoints
+`data` and `metadata` are endpoint-specific. Errors return:
+
+```json
+{
+  "status": "error",
+  "error": "Error Name",
+  "message": "Human-readable explanation",
+  "status_code": 404
+}
+```
+
+The health endpoint is the exception and returns `{"status": "healthy", ...}`.
+
+## Endpoints
+
+### Health
+
+```http
+GET /health
+```
+
+Returns `{"status": "healthy", "timestamp", "version", "service"}`.
 
 ### Domains
 
-#### List All Domains
-
 ```http
 GET /domains
-```
-
-**Response:**
-```json
-{
-  "domains": [
-    {
-      "id": "cybersecurity",
-      "name": "Cybersecurity",
-      "description": "Security framework for information systems",
-      "version": "1.0",
-      "properties_count": 15,
-      "processes_count": 12,
-      "perspectives_count": 8,
-      "relationships_count": 234
-    }
-  ],
-  "total": 1
-}
-```
-
-#### Get Domain Details
-
-```http
 GET /domains/{domain_id}
 ```
 
-**Parameters:**
-- `domain_id` (string): Unique identifier for the domain
+- `GET /domains` lists the domains registered in `data/domains/index.json`
+  (falling back to scanning the domain files) inside
+  `data.domains` / `data.total`.
+- `GET /domains/{domain_id}` returns the raw domain JSON under `data`, with an
+  added `_metadata` block. Unknown or traversing IDs return `404`.
 
-**Response:**
-```json
-{
-  "id": "cybersecurity",
-  "name": "Cybersecurity",
-  "description": "Security framework for information systems",
-  "version": "1.0",
-  "properties": [...],
-  "processes": [...],
-  "perspectives": [...],
-  "relationships": [...],
-  "metadata": {
-    "created_at": "2024-01-01T00:00:00Z",
-    "updated_at": "2024-01-15T10:30:00Z",
-    "source": "NIST Cybersecurity Framework"
-  }
-}
-```
-
-#### Create New Domain
+### Patterns
 
 ```http
-POST /domains
+GET /patterns
+GET /patterns/{pattern_id}
 ```
 
-**Request Body:**
-```json
-{
-  "name": "Healthcare Security",
-  "description": "Healthcare-specific security framework",
-  "properties": [...],
-  "processes": [...],
-  "perspectives": [...]
-}
-```
-
-### Properties
-
-#### List Properties
-
-```http
-GET /domains/{domain_id}/properties
-```
-
-**Query Parameters:**
-- `page` (integer): Page number for pagination (default: 1)
-- `limit` (integer): Number of items per page (default: 20)
-- `search` (string): Search term for filtering properties
-
-**Response:**
-```json
-{
-  "properties": [
-    {
-      "id": "confidentiality",
-      "name": "Confidentiality",
-      "description": "Ensuring information is accessible only to authorized individuals",
-      "domain_id": "cybersecurity",
-      "attributes": {
-        "category": "security",
-        "priority": "high"
-      }
-    }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 20,
-    "total": 15,
-    "pages": 1
-  }
-}
-```
-
-#### Get Property Details
-
-```http
-GET /properties/{property_id}
-```
-
-#### Create Property
-
-```http
-POST /domains/{domain_id}/properties
-```
-
-#### Update Property
-
-```http
-PUT /properties/{property_id}
-```
-
-#### Delete Property
-
-```http
-DELETE /properties/{property_id}
-```
-
-### Processes
-
-#### List Processes
-
-```http
-GET /domains/{domain_id}/processes
-```
-
-#### Get Process Details
-
-```http
-GET /processes/{process_id}
-```
-
-#### Create Process
-
-```http
-POST /domains/{domain_id}/processes
-```
-
-### Perspectives
-
-#### List Perspectives
-
-```http
-GET /domains/{domain_id}/perspectives
-```
-
-#### Get Perspective Details
-
-```http
-GET /perspectives/{perspective_id}
-```
-
-#### Create Perspective
-
-```http
-POST /domains/{domain_id}/perspectives
-```
+- `GET /patterns` returns patterns loaded from the committed `data/domains/`
+  library. Query parameters: `type`, `domain`, `tag`, `search`, `limit`
+  (default 100), `offset` (default 0). Response `data` contains `patterns`,
+  `total_count`, `returned_count`, and `pagination`.
+- `GET /patterns/{pattern_id}` returns `data.pattern` and its
+  `data.relationships`; unknown IDs return `404`.
 
 ### Relationships
 
-#### List Relationships
+```http
+GET /relationships
+```
+
+Query parameters: `property_id`, `process_id`, `perspective_id`, `type`,
+`min_strength`, `min_confidence`, `limit` (default 100), `offset` (default 0).
+Response `data` contains `relationships`, `total_count`, `returned_count`, and
+`pagination`.
+
+### Framework
 
 ```http
-GET /domains/{domain_id}/relationships
+GET /framework/metrics
+GET /framework/validate
 ```
 
-**Query Parameters:**
-- `property_id` (string): Filter by specific property
-- `process_id` (string): Filter by specific process
-- `perspective_id` (string): Filter by specific perspective
-- `min_strength` (float): Minimum relationship strength (0.0-1.0)
-- `min_confidence` (float): Minimum confidence level (0.0-1.0)
+- `/framework/metrics` returns counts, averages, and validation counters for the
+  committed domain library.
+- `/framework/validate` returns `is_valid`, `issues`, `warnings`, and
+  `recommendations`.
 
-**Response:**
-```json
-{
-  "relationships": [
-    {
-      "id": "rel_001",
-      "property_id": "confidentiality",
-      "process_id": "encryption",
-      "perspective_id": "technical",
-      "strength": 0.9,
-      "confidence": 0.85,
-      "metadata": {
-        "source": "expert_assessment",
-        "created_at": "2024-01-01T00:00:00Z"
-      }
-    }
-  ]
-}
-```
-
-#### Create Relationship
+### Analysis
 
 ```http
-POST /domains/{domain_id}/relationships
+GET /analysis/patterns
 ```
 
-**Request Body:**
-```json
-{
-  "property_id": "confidentiality",
-  "process_id": "encryption",
-  "perspective_id": "technical",
-  "strength": 0.9,
-  "confidence": 0.85
-}
-```
+Returns `data.analysis` (`domain_comparison`, `framework_statistics`,
+`pattern_clusters`, `cross_domain_relationships`) and `data.timestamp`.
 
-### Cross-Domain Analysis
-
-#### Get Cross-Domain Relationships
+### Visualizations
 
 ```http
-GET /cross-domain/relationships
-```
-
-**Query Parameters:**
-- `domains` (array): List of domain IDs to analyze
-- `min_strength` (float): Minimum relationship strength
-
-#### Generate Cross-Domain Mapping
-
-```http
-POST /cross-domain/mapping
-```
-
-**Request Body:**
-```json
-{
-  "source_domain": "cybersecurity",
-  "target_domain": "healthcare",
-  "mapping_rules": [
-    {
-      "source_property": "confidentiality",
-      "target_property": "patient_privacy",
-      "weight": 0.8
-    }
-  ]
-}
-```
-
-## Visualization Endpoints
-
-### Generate Visualization
-
-```http
+GET  /visualizations
 POST /visualizations/generate
+GET  /visualizations/{viz_id}/status
 ```
 
-**Request Body:**
-```json
-{
-  "type": "3d_cube",
-  "domain_id": "cybersecurity",
-  "options": {
-    "width": 800,
-    "height": 600,
-    "show_labels": true,
-    "color_scheme": "default"
-  }
-}
-```
+- `GET /visualizations` lists the supported visualization types, themes, and
+  interaction modes.
+- `POST /visualizations/generate` requires a JSON body with `type`. It records a
+  pending request and returns the generated `visualization_id`.
+- `GET /visualizations/{viz_id}/status` returns the stored status and only the
+  file URLs that were recorded for that visualization. Unknown IDs return `404`.
 
-**Response:**
-```json
-{
-  "visualization_id": "viz_001",
-  "type": "3d_cube",
-  "status": "ready",
-  "url": "/visualizations/viz_001/render",
-  "download_url": "/visualizations/viz_001/download"
-}
-```
-
-### Get Visualization
+### Export
 
 ```http
-GET /visualizations/{visualization_id}
+POST /export
 ```
 
-### List Available Visualization Types
-
-```http
-GET /visualizations/types
-```
-
-**Response:**
-```json
-{
-  "types": [
-    {
-      "id": "3d_cube",
-      "name": "3D Cube Visualization",
-      "description": "Interactive 3D cube showing P3IF relationships",
-      "supported_formats": ["html", "png", "svg"]
-    },
-    {
-      "id": "network_graph",
-      "name": "Network Graph",
-      "description": "Node-link diagram of relationships",
-      "supported_formats": ["html", "png", "svg", "json"]
-    }
-  ]
-}
-```
-
-## Analysis Endpoints
-
-### Generate Analysis Report
-
-```http
-POST /analysis/generate
-```
-
-**Request Body:**
-```json
-{
-  "type": "relationship_analysis",
-  "domain_id": "cybersecurity",
-  "parameters": {
-    "include_cross_domain": true,
-    "min_strength_threshold": 0.5
-  }
-}
-```
-
-### Get Analysis Results
-
-```http
-GET /analysis/{analysis_id}
-```
-
-### List Analysis Types
-
-```http
-GET /analysis/types
-```
-
-## Data Export/Import
-
-### Export Domain Data
-
-```http
-GET /domains/{domain_id}/export
-```
-
-**Query Parameters:**
-- `format` (string): Export format (`json`, `csv`, `excel`)
-- `include_relationships` (boolean): Include relationship data
-
-### Import Domain Data
-
-```http
-POST /domains/import
-```
-
-**Request Body:** Multipart form data with file upload
-
-## Error Handling
-
-The API uses standard HTTP status codes and returns structured error responses:
+Request body (JSON):
 
 ```json
 {
-  "error": {
-    "code": "DOMAIN_NOT_FOUND",
-    "message": "The specified domain was not found",
-    "details": {
-      "domain_id": "invalid_domain"
-    }
-  }
+  "format": "json",
+  "domains": ["healthcare"],
+  "include_relationships": true
 }
 ```
 
-### Common Error Codes
+Supported formats: `json`, `csv`, `graphml`. The response sets a
+`Content-Disposition` header for download. Unsupported formats return `400`.
 
-- `400 Bad Request`: Invalid request parameters
-- `401 Unauthorized`: Authentication required
-- `403 Forbidden`: Insufficient permissions
-- `404 Not Found`: Resource not found
-- `422 Unprocessable Entity`: Validation errors
-- `500 Internal Server Error`: Server error
+### OpenAPI
 
-## SDK and Client Libraries
+```http
+GET /openapi.json
+```
 
-### Direct Python Usage
+Returns the OpenAPI 3.0 document describing the registered API routes.
 
-There is no dedicated SDK package; call the REST endpoints directly or use
-the Python API in-process:
+## Common status codes
+
+- `200` — success
+- `400` — invalid parameters or request body
+- `404` — resource not found
+- `500` — server error
+
+## In-process Python usage
 
 ```python
-from p3if import P3IFFramework, Property, Process, Perspective
+from p3if import P3IFFramework, Property
 
 framework = P3IFFramework()
 framework.add_pattern(Property(name="Data Integrity", domain="cybersecurity"))
 
-# Or query the running website's API over HTTP
 import requests
 
 domains = requests.get("http://localhost:5000/api/v2/domains").json()
 patterns = requests.get("http://localhost:5000/api/v2/patterns").json()
 ```
 
-## Rate Limiting
-
-The API implements rate limiting to ensure fair usage:
-
-- **Development**: 1000 requests per hour per IP
-- **Production**: 10000 requests per hour per authenticated user
-
-Rate limit information is included in response headers:
-
-```http
-X-RateLimit-Limit: 1000
-X-RateLimit-Remaining: 999
-X-RateLimit-Reset: 1640995200
-```
-
-## Webhook Support
-
-The API supports webhooks for real-time notifications:
-
-### Webhook Events
-
-- `domain.created`
-- `domain.updated`
-- `relationship.created`
-- `analysis.completed`
-
-### Webhook Configuration
-
-```http
-POST /webhooks
-```
-
-**Request Body:**
-```json
-{
-  "url": "https://your-app.com/webhooks/p3if",
-  "events": ["domain.created", "relationship.created"],
-  "secret": "your-webhook-secret"
-}
-```
-
-## Versioning
-
-The API uses semantic versioning. Current version is v1. Breaking changes will result in a new version number.
-
 ## Support
 
-For API support and questions:
 - Issues: [https://github.com/docxology/p3if/issues](https://github.com/docxology/p3if/issues)
-- Documentation: this file and [docs/README.md](../README.md) 

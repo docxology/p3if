@@ -6,7 +6,8 @@ This module provides routes for exploring P3IF domains from the data/domains dir
 
 import json
 from pathlib import Path
-from flask import Blueprint, render_template, abort, current_app, jsonify
+from flask import Blueprint, render_template, abort, jsonify
+from website.paths import DOMAINS_ROOT, OUTPUT_ROOT
 
 domains_bp = Blueprint('domains', __name__, template_folder='../templates')
 
@@ -20,13 +21,13 @@ def _safe_domain_path(domain_id: str) -> Path:
     parent references.
     """
     domain_id = Path(domain_id).name
-    domains_dir = Path(current_app.root_path).parent / 'data' / 'domains'
+    domains_dir = DOMAINS_ROOT
     return (domains_dir / f"{domain_id}.json").resolve()
 
 @domains_bp.route('/')
 def index():
     """Domains overview page."""
-    domains_dir = Path(current_app.root_path).parent / 'data' / 'domains'
+    domains_dir = DOMAINS_ROOT
     index_path = domains_dir / 'index.json'
     
     # Load the domain index
@@ -71,7 +72,7 @@ def index():
 @domains_bp.route('/<domain_id>')
 def show_domain(domain_id):
     """Display a specific domain."""
-    domains_dir = Path(current_app.root_path).parent / 'data' / 'domains'
+    domains_dir = DOMAINS_ROOT
     domain_path = _safe_domain_path(domain_id)
 
     if domain_path.parent != domains_dir.resolve() or not domain_path.exists():
@@ -98,7 +99,7 @@ def show_domain(domain_id):
     perspective_count = len(domain_dict.get('perspectives', []))
     
     # Get domain visualizations if they exist
-    viz_path = Path(current_app.root_path).parent / 'output' / 'final' / 'visualizations'
+    viz_path = OUTPUT_ROOT / 'final' / 'visualizations'
     domain_viz = {}
     
     if viz_path.exists():
@@ -125,7 +126,7 @@ def show_domain(domain_id):
 @domains_bp.route('/<domain_id>/patterns')
 def domain_patterns(domain_id):
     """Show patterns for a specific domain."""
-    domains_dir = Path(current_app.root_path).parent / 'data' / 'domains'
+    domains_dir = DOMAINS_ROOT
     domain_path = _safe_domain_path(domain_id)
 
     if domain_path.parent != domains_dir.resolve() or not domain_path.exists():
@@ -193,7 +194,7 @@ def domain_patterns(domain_id):
 @domains_bp.route('/<domain_id>/api/data')
 def domain_api_data(domain_id):
     """API endpoint to get domain data as JSON."""
-    domains_dir = Path(current_app.root_path).parent / 'data' / 'domains'
+    domains_dir = DOMAINS_ROOT
     domain_path = _safe_domain_path(domain_id)
 
     if domain_path.parent != domains_dir.resolve() or not domain_path.exists():

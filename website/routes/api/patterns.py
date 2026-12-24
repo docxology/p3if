@@ -4,8 +4,7 @@ Pattern retrieval API routes.
 import logging
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
-from p3if.core.framework import P3IFFramework
-from .common import API_BASE_URL, handle_api_errors
+from .common import load_framework, API_BASE_URL, handle_api_errors
 
 logger = logging.getLogger(__name__)
 patterns_api_bp = Blueprint("api_patterns", __name__)
@@ -16,7 +15,7 @@ patterns_api_bp = Blueprint("api_patterns", __name__)
 def get_patterns():
     """Get all patterns with optional filtering."""
     try:
-        framework = P3IFFramework()
+        framework = load_framework()
 
         pattern_type = request.args.get("type")
         domain = request.args.get("domain")
@@ -79,7 +78,7 @@ def get_patterns():
 def get_pattern(pattern_id: str):
     """Get a specific pattern by ID."""
     try:
-        framework = P3IFFramework()
+        framework = load_framework()
         pattern = framework.get_pattern(pattern_id)
 
         if not pattern:
