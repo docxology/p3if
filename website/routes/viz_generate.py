@@ -11,12 +11,12 @@ import logging
 import uuid
 import time
 from datetime import datetime
-from pathlib import Path
 from werkzeug.utils import secure_filename
 from flask import (
     Blueprint, render_template, request, redirect, url_for,
     flash, jsonify, session
 )
+from website.paths import DOMAINS_ROOT, OUTPUT_ROOT
 
 # Make sure the core module is available
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -43,11 +43,11 @@ except Exception as e:
 viz_generate_bp = Blueprint('viz_generate_bp', __name__)
 
 # Define the output directory for visualizations
-OUTPUT_DIR = Path('output')
+OUTPUT_DIR = OUTPUT_ROOT
 
 def get_available_domains():
     """Get list of available domains from the data directory."""
-    domain_dir = Path('data/domains')
+    domain_dir = DOMAINS_ROOT
     domains = []
     
     if domain_dir.exists():
@@ -205,7 +205,7 @@ def generate_visualization():
             flash(f"Invalid domain id: {domain_id}", "error")
             continue
         domain_id = safe_domain_id
-        domain_file = Path(f"data/domains/{domain_id}.json")
+        domain_file = DOMAINS_ROOT / f"{domain_id}.json"
         if not domain_file.exists():
             flash(f"Domain file not found: {domain_id}", "error")
             continue

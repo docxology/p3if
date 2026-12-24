@@ -4,8 +4,7 @@ Framework metrics and validation API routes.
 import logging
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify
-from p3if.core.framework import P3IFFramework
-from .common import API_BASE_URL, handle_api_errors
+from .common import load_framework, API_BASE_URL, handle_api_errors
 
 logger = logging.getLogger(__name__)
 framework_api_bp = Blueprint("api_framework", __name__)
@@ -16,7 +15,7 @@ framework_api_bp = Blueprint("api_framework", __name__)
 def get_framework_metrics():
     """Get comprehensive framework metrics."""
     try:
-        framework = P3IFFramework()
+        framework = load_framework()
         metrics = framework.get_metrics()
 
         metrics_data = {
@@ -55,7 +54,7 @@ def get_framework_metrics():
 def validate_framework():
     """Validate framework consistency and quality."""
     try:
-        framework = P3IFFramework()
+        framework = load_framework()
         validation_result = framework.validate_framework()
 
         return jsonify({

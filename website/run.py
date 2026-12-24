@@ -69,8 +69,7 @@ if __name__ == '__main__':
         # Run the Flask application
         app.run(
             debug=os.environ.get('FLASK_DEBUG') == '1', 
-            host='0.0.0.0', 
-            port=5000,
+            host=os.environ.get('P3IF_HOST', '127.0.0.1'),             port=5000,
             extra_files=None,
             use_reloader=True,
             reloader_interval=1,

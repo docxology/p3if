@@ -44,8 +44,7 @@ if __name__ == '__main__':
         # Only watch files in the website directory
         app.run(
             debug=os.environ.get('FLASK_DEBUG') == '1', 
-            host='0.0.0.0', 
-            port=5000,
+            host=os.environ.get('P3IF_HOST', '127.0.0.1'),             port=5000,
             use_reloader=True,
             extra_files=None,
             reloader_type="stat",  # Use stat instead of watchdog for fewer triggers

@@ -4,8 +4,7 @@ Relationship retrieval API routes.
 import logging
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
-from p3if.core.framework import P3IFFramework
-from .common import API_BASE_URL, handle_api_errors
+from .common import load_framework, API_BASE_URL, handle_api_errors
 
 logger = logging.getLogger(__name__)
 relationships_api_bp = Blueprint("api_relationships", __name__)
@@ -16,7 +15,7 @@ relationships_api_bp = Blueprint("api_relationships", __name__)
 def get_relationships():
     """Get all relationships with optional filtering."""
     try:
-        framework = P3IFFramework()
+        framework = load_framework()
 
         property_id = request.args.get("property_id")
         process_id = request.args.get("process_id")

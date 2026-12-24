@@ -256,7 +256,7 @@ updates CI config, and untracks 61 output artifacts from git.
 ### Added
 
 - `__repr__` on `P3IFCore`, `ThinOrchestrator`, `CompositionEngine`.
-- `TODO.md` with 40+ scoped improvements (MAJOR/MEDIUM/MINOR/Architecture).
+- `docs/roadmap.md` with 40+ scoped improvements (MAJOR/MEDIUM/MINOR/Architecture).
 
 ### Changed
 

@@ -1,6 +1,7 @@
 """
 Modular API Blueprint initialization and router composition.
 """
+import os
 from flask import Blueprint
 from flask_cors import CORS
 from .common import (
@@ -26,7 +27,21 @@ from .export import export_api_bp, export_data
 from .spec import spec_api_bp, get_openapi_spec
 
 api_bp = Blueprint("api", __name__)
-CORS(api_bp)
+
+
+def _allowed_origins() -> list[str]:
+    """Return the CORS allow-list for the local API.
+
+    Defaults to the local portal origins; set ``P3IF_CORS_ORIGINS`` to a
+    comma-separated list to allow additional explicitly trusted origins.
+    """
+    configured = os.environ.get("P3IF_CORS_ORIGINS")
+    if configured:
+        return [origin.strip() for origin in configured.split(",") if origin.strip()]
+    return ["http://localhost:5000", "http://127.0.0.1:5000"]
+
+
+CORS(api_bp, origins=_allowed_origins())
 
 # Register sub-blueprints without prefix (submodule route paths already include API_BASE_URL)
 api_bp.register_blueprint(health_bp)

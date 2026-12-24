@@ -303,16 +303,14 @@ class TestVisualizationStorage:
         assert status["type"] == "cube_3d"
 
     def test_visualization_storage_get_default_status(self):
-        """Test getting default status for unknown visualization ID."""
+        """Unknown visualization IDs do not fabricate a completed status."""
         from p3if.utils.storage import VisualizationStorage
 
         storage = VisualizationStorage()
 
-        # Should return default completed status
         status = storage.get_visualization_status("unknown_id")
 
-        assert status is not None
-        assert status["status"] == "completed"
+        assert status is None
 
     def test_visualization_storage_delete(self):
         """Test deleting a visualization."""
@@ -353,12 +351,10 @@ class TestVisualizationStorage:
 
         storage = VisualizationStorage()
 
-        # Without stored files, should return default
+        # Without stored files, nothing is fabricated
         files = storage.get_visualization_files("test_id")
 
-        assert len(files) == 2
-        assert any("html" in f["type"] for f in files)
-        assert any("json" in f["type"] for f in files)
+        assert files == []
 
         # With stored files
         storage.save_visualization(

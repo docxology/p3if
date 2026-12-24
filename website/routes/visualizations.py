@@ -5,16 +5,16 @@ This module provides routes for displaying P3IF visualizations from the output d
 """
 
 import json
-from pathlib import Path
-from flask import Blueprint, render_template, abort, current_app, redirect
+from flask import Blueprint, render_template, abort, redirect
 from werkzeug.utils import secure_filename
+from website.paths import OUTPUT_ROOT
 
 viz_bp = Blueprint('visualizations', __name__, template_folder='../templates')
 
 @viz_bp.route('/')
 def index():
     """Visualization gallery home page."""
-    output_root = Path(current_app.root_path).parent / 'output'
+    output_root = OUTPUT_ROOT
     
     # Get all visualization output directories
     viz_dirs = []
@@ -72,7 +72,7 @@ def dashboard_view():
     generator.generate_cross_domain_connections(framework, num_connections=8)
 
     visualizer = InteractiveVisualizer(framework)
-    output_root = Path(current_app.root_path).parent / 'outputs'
+    output_root = OUTPUT_ROOT
     dash_path = output_root / 'unified_interactive_dashboard.html'
     visualizer.generate_modern_dashboard(dash_path, title="P3IF Unified Interactive Multi-Domain Dashboard")
 
@@ -92,7 +92,7 @@ def _output_subdir(output_root, output_dir):
 @viz_bp.route('/<output_dir>')
 def show_visualization(output_dir):
     """Show a specific visualization output directory."""
-    output_root = Path(current_app.root_path).parent / 'output'
+    output_root = OUTPUT_ROOT
     viz_path = _output_subdir(output_root, output_dir) / 'visualizations'
     
     if not viz_path.exists():
@@ -152,7 +152,7 @@ def show_visualization(output_dir):
 @viz_bp.route('/<output_dir>/type/<viz_type>')
 def show_visualization_type(output_dir, viz_type):
     """Show a specific visualization type from an output directory."""
-    output_root = Path(current_app.root_path).parent / 'output'
+    output_root = OUTPUT_ROOT
     
     # Handle interactive visualizations
     if viz_type in ['3d_cube', 'force_graph']:
