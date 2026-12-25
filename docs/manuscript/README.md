@@ -44,8 +44,8 @@ evidence from earlier runs.
   )
   cd "$template_dir"
   uv sync --locked --no-dev --python 3.14
-  uv run --no-sync --python 3.14 python scripts/pipeline/stage_03_render.py --project "working/$project_name"
-  uv run --no-sync --python 3.14 python scripts/pipeline/stage_04_validate.py --project "working/$project_name"
+  uv run --no-sync --python 3.14 python "${template_dir}/scripts/pipeline/stage_03_render.py" --project "working/$project_name"
+  uv run --no-sync --python 3.14 python "${template_dir}/scripts/pipeline/stage_04_validate.py" --project "working/$project_name"
   printf '\nOutput directory\n%s\n' "$project_dir/output"
 )
 ```

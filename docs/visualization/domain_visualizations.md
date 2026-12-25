@@ -119,11 +119,11 @@ portal.generate_portal(
 The `generate_final_visualizations.py` script in the `scripts` directory provides a convenient way to generate domain visualizations:
 
 ```bash
-python scripts/generate_final_visualizations.py --domains ArtificialIntelligence,HealthCare --relationships-per-domain 50 --cross-domain-connections 20 --output-dir outputs/domains
+python scripts/generate_final_visualizations.py --output-dir outputs/domains
 ```
 
 This command will:
-1. Generate synthetic data for the specified domains
+1. Load the committed domain data
 2. Create cross-domain connections
 3. Generate all domain-specific visualizations
 4. Save outputs to the specified directory

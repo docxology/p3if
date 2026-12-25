@@ -24,14 +24,12 @@ Multi-domain analysis in P3IF allows you to:
 First, let's generate data for multiple domains:
 
 ```bash
-python scripts/generate_final_visualizations.py --domains cybersecurity,healthcare,finance --relationships 100 --cross-domain 50 --output-dir output
+python scripts/generate_final_visualizations.py --output-dir output
 ```
 
-This command:
-- Generates data for three domains: cybersecurity, healthcare, and finance
-- Creates 100 relationships within each domain
-- Establishes 50 cross-domain connections
-- Outputs the results to the `output` directory
+The committed domains in `data/domains/` (including healthcare, blockchain, and
+artificial intelligence) are loaded automatically. This command creates the
+comprehensive visualization suite and writes it to the `output` directory.
 
 ## Step 2: Explore Cross-Domain Connections
 

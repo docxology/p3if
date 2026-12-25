@@ -12,21 +12,37 @@ to explore and interact with the P3IF framework, including:
 """
 
 import os
+import sys
 import secrets
+from urllib.parse import urlparse
+
 import markdown
 import logging
 from flask import Flask, render_template, request, send_from_directory, abort
 
+# Allow launching the app directly (``python website/app.py`` or from the
+# ``website/`` directory) without the repository root being on sys.path.
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
 # Import route modules
-from website.paths import OUTPUT_ROOT
-from website.routes.docs import docs_bp
-from website.routes.domains import domains_bp
-from website.routes.visualizations import viz_bp
-from website.routes.api import api_bp
-from website.routes.viz_generate import viz_generate_bp
+from website.paths import OUTPUT_ROOT  # noqa: E402
+from website.routes.docs import docs_bp  # noqa: E402
+from website.routes.domains import domains_bp  # noqa: E402
+from website.routes.visualizations import viz_bp  # noqa: E402
+from website.routes.api import api_bp  # noqa: E402
+from website.routes.viz_generate import viz_generate_bp  # noqa: E402
 
 # Ensure directories exist
 os.makedirs(os.path.join(os.path.dirname(__file__), 'logs'), exist_ok=True)
+
+
+def _is_same_origin(source: str, host: str) -> bool:
+    """Return whether an Origin/Referer value matches the request host."""
+    parsed = urlparse(source)
+    return parsed.scheme in {"http", "https"} and parsed.netloc.lower() == host.lower()
+
 
 def create_app(testing=False):
     """Create and configure the Flask application."""
@@ -59,6 +75,23 @@ def create_app(testing=False):
     app.register_blueprint(viz_bp, url_prefix='/visualizations')
     app.register_blueprint(api_bp, url_prefix='/api')
     app.register_blueprint(viz_generate_bp, url_prefix='/visualizations')
+
+    @app.before_request
+    def require_same_origin_for_html_writes():
+        """Reject cross-origin state-changing HTML requests (CSRF guard).
+
+        Browsers always include Origin on cross-origin form POSTs, and CORS does
+        not stop a simple form submission. API routes opt out because they are a
+        JSON surface with their own CORS policy.
+        """
+        if request.method in {"GET", "HEAD", "OPTIONS"}:
+            return None
+        if request.path.startswith("/api/"):
+            return None
+        source = request.headers.get("Origin") or request.headers.get("Referer")
+        if not source or not _is_same_origin(source, request.host):
+            abort(403)
+        return None
 
     if testing:
         app.config['TESTING'] = True

@@ -121,14 +121,22 @@ You should see the P3IF welcome screen.
 
 ### Generate Sample Data
 
-Let's create some sample data to explore:
+Let's create some sample data to explore. The repository ships ready-to-use
+domains in `data/domains/` (for example `healthcare.json` and
+`artificialintelligence.json`). To build a synthetic in-memory framework:
 
-```bash
-# Generate a cybersecurity domain with default settings
-python scripts/generate_sample_data.py --domain cybersecurity --output data/domains/
+```python
+from p3if.core.framework import P3IFFramework
+from p3if.data.synthetic import SyntheticDataGenerator
 
-# Generate a healthcare domain for comparison
-python scripts/generate_sample_data.py --domain healthcare --output data/domains/
+generator = SyntheticDataGenerator()
+framework = P3IFFramework()
+domains = generator.get_available_domains()[:2]
+generator.generate_multi_domain(
+    framework,
+    domain_names=domains,
+    relationships_per_domain=50,
+)
 ```
 
 ### Understanding the Data Structure
@@ -156,8 +164,8 @@ graph TD
 ### Generate Your First Visualization
 
 ```bash
-# Create a multi-domain portal
-python scripts/generate_final_visualizations.py --domains cybersecurity,healthcare --output outputs/
+# Create a multi-domain visualization bundle
+python scripts/generate_final_visualizations.py --output-dir outputs/
 ```
 
 This creates an interactive portal at `outputs/index.html`.
@@ -265,13 +273,9 @@ Use the filter panel to focus your analysis:
 ### Changing Visualization Parameters
 
 ```bash
-# Generate visualization with custom parameters
+# Generate visualization with a custom output directory
 python scripts/generate_final_visualizations.py \
-  --domains cybersecurity \
-  --min-strength 0.6 \
-  --layout-algorithm spring \
-  --color-scheme dark \
-  --output outputs/custom/
+  --output-dir outputs/custom/
 ```
 
 ### Color Schemes and Themes
@@ -342,57 +346,53 @@ Create a domain file in JSON format:
 
 ### Loading Custom Data
 
-```bash
-# Load your custom domain
-python scripts/load_domain.py --file data/domains/my_custom_domain.json
+Save your JSON file under `data/domains/` (for example
+`data/domains/my_custom_domain.json`). The portal, API, and visualization
+scripts discover every domain file in that directory automatically.
 
-# Generate visualization for your domain
-python scripts/generate_final_visualizations.py --domains my_custom_domain --output outputs/
+```bash
+# Generate visualization for all discovered domains, including yours
+python scripts/generate_final_visualizations.py --output-dir outputs/
 ```
 
 ## Step 8: Exporting and Sharing Results
 
 ### Export Visualization
 
-```bash
-# Export as static image
-python scripts/export_visualization.py \
-  --domain cybersecurity \
-  --format png \
-  --output exports/cybersecurity_network.png
+Visualizations are written as static PNG images and interactive HTML files by
+the visualization scripts:
 
-# Export as interactive HTML
-python scripts/export_visualization.py \
-  --domain cybersecurity \
-  --format html \
-  --output exports/cybersecurity_interactive.html
+```bash
+# Export the complete visualization suite
+python scripts/generate_final_visualizations.py --output-dir exports/visualizations
 ```
 
 ### Export Data
 
 ```bash
-# Export domain data as JSON
-python scripts/export_data.py \
-  --domain cybersecurity \
-  --format json \
-  --output exports/cybersecurity_data.json
+# Export domain data as JSON through the local API
+curl -X POST http://localhost:5000/api/v2/export \
+  -H "Content-Type: application/json" \
+  -d '{"format": "json", "domains": ["healthcare"]}' \
+  -o exports/healthcare_data.json
 
-# Export relationship data as CSV
-python scripts/export_data.py \
-  --domain cybersecurity \
-  --format csv \
-  --output exports/cybersecurity_relationships.csv
+# Export domain relationships as CSV
+curl -X POST http://localhost:5000/api/v2/export \
+  -H "Content-Type: application/json" \
+  -d '{"format": "csv", "domains": ["healthcare"]}' \
+  -o exports/healthcare_relationships.json
 ```
 
 ### Generate Reports
 
 ```bash
-# Generate analysis report
-python scripts/generate_report.py \
-  --domain cybersecurity \
-  --include-statistics \
-  --include-visualizations \
-  --output reports/cybersecurity_analysis.pdf
+# Convert a committed domain to the interchange format, then analyze it
+python -m p3if migrate data/domains/healthcare.json \
+  --id healthcare \
+  --name "Healthcare" \
+  --output exports/healthcare.json
+python -m p3if analyze exports/healthcare.json \
+  --output exports/healthcare_analysis.json
 ```
 
 ## Step 9: API Usage
@@ -463,11 +463,16 @@ ls data/domains/
 # For large datasets, enable caching
 export P3IF_CACHE_ENABLED=true
 
-# Reduce dataset size for testing
-python scripts/generate_sample_data.py \
-  --domain cybersecurity \
-  --max-relationships 100 \
-  --output data/domains/
+# Reduce the amount of synthetic data generated in memory
+python - <<'PY'
+from p3if.core.framework import P3IFFramework
+from p3if.data.synthetic import SyntheticDataGenerator
+
+generator = SyntheticDataGenerator()
+framework = P3IFFramework()
+domains = generator.get_available_domains()[:2]
+generator.generate_multi_domain(framework, domain_names=domains, relationships_per_domain=100)
+PY
 ```
 
 ### Data Import Errors
@@ -475,9 +480,6 @@ python scripts/generate_sample_data.py \
 ```bash
 # Validate JSON format
 python -m json.tool data/domains/my_domain.json
-
-# Check domain schema
-python scripts/validate_domain.py --file data/domains/my_domain.json
 ```
 
 ## Next Steps

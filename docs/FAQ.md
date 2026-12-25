@@ -324,8 +324,8 @@ Relationship strength can be determined through:
 Yes! P3IF supports multi-domain analysis:
 
 ```bash
-# Generate multi-domain visualization
-python scripts/generate_final_visualizations.py --domains "cybersecurity,healthcare,finance"
+# Generate a multi-domain visualization bundle
+python scripts/generate_final_visualizations.py --output-dir outputs/multi_domain
 
 # Compare domains via API
 curl "http://localhost:5000/api/v2/cross-domain/relationships?domains=cybersecurity,healthcare"

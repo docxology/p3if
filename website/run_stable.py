@@ -13,6 +13,12 @@ import logging
 # Ensure we're in the correct directory
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
+# The repository root must be importable when this launcher is run directly
+# (``python website/run_stable.py`` or ``cd website && ./run_stable.py``).
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -28,7 +34,7 @@ logger = logging.getLogger("p3if.runner")
 os.makedirs('logs', exist_ok=True)
 
 # Import the Flask app
-from app import app
+from website.app import app
 
 print("\n" + "=" * 80)
 print(" P3IF Web Interface ".center(80, "="))

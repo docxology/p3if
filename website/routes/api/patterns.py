@@ -4,7 +4,7 @@ Pattern retrieval API routes.
 import logging
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
-from .common import load_framework, API_BASE_URL, handle_api_errors
+from .common import load_framework, canonical_domain_id, API_BASE_URL, handle_api_errors
 
 logger = logging.getLogger(__name__)
 patterns_api_bp = Blueprint("api_patterns", __name__)
@@ -31,7 +31,7 @@ def get_patterns():
         elif search:
             patterns = framework.search_patterns(search, limit)
         elif domain:
-            patterns = framework.get_patterns_by_domain(domain)
+            patterns = framework.get_patterns_by_domain(canonical_domain_id(domain))
         elif tag:
             patterns = framework.get_patterns_by_tag(tag)
         else:

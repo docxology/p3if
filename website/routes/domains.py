@@ -11,6 +11,34 @@ from website.paths import DOMAINS_ROOT, OUTPUT_ROOT
 
 domains_bp = Blueprint('domains', __name__, template_folder='../templates')
 
+_PATTERN_TYPE_LABELS = {
+    'properties': 'Property',
+    'processes': 'Process',
+    'perspectives': 'Perspective',
+}
+
+
+def _pattern_type_counts(domain_data: dict) -> dict[str, int]:
+    """Return per-pattern-type counts from a domain JSON document."""
+    counts: dict[str, int] = {}
+    patterns = domain_data.get('patterns')
+    if isinstance(patterns, dict):
+        for key, items in patterns.items():
+            if isinstance(items, list):
+                label = _PATTERN_TYPE_LABELS.get(str(key).lower(), str(key).capitalize())
+                counts[label] = len(items)
+    elif isinstance(patterns, list):
+        for item in patterns:
+            raw_type = item.get('type', 'property') if isinstance(item, dict) else 'property'
+            label = str(raw_type).capitalize()
+            counts[label] = counts.get(label, 0) + 1
+    else:
+        for key, label in _PATTERN_TYPE_LABELS.items():
+            items = domain_data.get(key)
+            if isinstance(items, list):
+                counts[label] = len(items)
+    return counts
+
 
 def _safe_domain_path(domain_id: str) -> Path:
     """Resolve a domain id to a file inside data/domains, rejecting traversal.
@@ -59,7 +87,25 @@ def index():
                 'name': domain_name.replace('_', ' ').title(),
                 'description': f"Domain data for {domain_name}"
             }
-        
+
+        try:
+            with open(item, 'r', encoding='utf-8') as f:
+                domain_data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            domain_data = {}
+
+        pattern_types = _pattern_type_counts(domain_data)
+        pattern_count = sum(pattern_types.values())
+        connection_count = len(domain_data.get('relationships', []) or [])
+        domain_entry.update({
+            'pattern_count': pattern_count,
+            'connection_count': connection_count,
+            'data_points': pattern_count + connection_count,
+            'pattern_types': pattern_types,
+            'tags': domain_data.get('tags') or [],
+            'has_visualizations': False,
+        })
+
         domains.append(domain_entry)
     
     # Sort domains alphabetically by name
@@ -94,10 +140,19 @@ def show_domain(domain_id):
         domain_dict['description'] = f"Domain data and pattern relationships for {domain_name}"
     
     # Get basic stats
-    pattern_count = len(domain_dict.get('patterns', []))
+    pattern_types = _pattern_type_counts(domain_dict)
+    pattern_count = sum(pattern_types.values())
     process_count = len(domain_dict.get('processes', []))
     perspective_count = len(domain_dict.get('perspectives', []))
-    
+    connection_count = len(domain_dict.get('relationships', []) or [])
+
+    domain_dict.update({
+        'pattern_count': pattern_count,
+        'connection_count': connection_count,
+        'cross_domain_connections': 0,
+        'pattern_types': pattern_types,
+    })
+
     # Get domain visualizations if they exist
     viz_path = OUTPUT_ROOT / 'final' / 'visualizations'
     domain_viz = {}
@@ -121,6 +176,7 @@ def show_domain(domain_id):
                           pattern_count=pattern_count,
                           process_count=process_count,
                           perspective_count=perspective_count,
+                          pattern_types=pattern_types,
                           visualizations=domain_viz)
 
 @domains_bp.route('/<domain_id>/patterns')

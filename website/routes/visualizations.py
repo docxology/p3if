@@ -132,22 +132,53 @@ def show_visualization(output_dir):
         }
     }
     
+    output_base = _output_subdir(output_root, output_dir)
+    metadata = {}
+    metadata_path = output_base / 'metadata.json'
+    if metadata_path.exists():
+        try:
+            with open(metadata_path, 'r') as f:
+                metadata = json.load(f)
+        except json.JSONDecodeError:
+            metadata = {}
+
     # Get summary data if available
     summary_data = {}
-    summary_path = _output_subdir(output_root, output_dir) / 'data' / 'summary.json'
+    summary_path = output_base / 'data' / 'summary.json'
     if summary_path.exists():
         try:
             with open(summary_path, 'r') as f:
                 summary_data = json.load(f)
         except json.JSONDecodeError:
             pass
-    
+
+    image_files = sorted(viz_path.glob('*.png'))
+    html_files = sorted(viz_path.glob('*.html'))
+    visualization = {
+        'title': metadata.get('title', output_dir.replace('_', ' ').title()),
+        'description': metadata.get('description', f'Visualizations for {output_dir}'),
+        'id': output_dir,
+        'type': metadata.get('visualization_type', 'dashboard'),
+        'domains': metadata.get('domains', []),
+        'domain_ids': metadata.get('domains', []),
+        'date': '',
+    }
+    if html_files:
+        visualization['is_interactive'] = True
+        visualization['interactive_file'] = (
+            f'{output_dir}/visualizations/{html_files[0].name}'
+        )
+    elif image_files:
+        visualization['image'] = (
+            f'{output_dir}/visualizations/{image_files[0].name}'
+        )
+
     return render_template('visualizations/show.html',
                           title=f'Visualization: {output_dir}',
                           output_dir=output_dir,
                           viz_types=viz_types,
                           summary=summary_data,
-                          visualization={'title': output_dir.replace('_', ' ').title(), 'description': f'Visualizations for {output_dir}', 'id': output_dir, 'type': 'dashboard', 'domains': [], 'date': ''})
+                          visualization=visualization)
 
 @viz_bp.route('/<output_dir>/type/<viz_type>')
 def show_visualization_type(output_dir, viz_type):
