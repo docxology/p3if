@@ -240,7 +240,7 @@
     <div class="container">
         <h2 class="text-center mb-5">Compare with Other Domains</h2>
         
-        <form action="{{ url_for('viz_generate_bp.show_generate_form') }}" method="post" class="domain-compare-form">
+        <form action="{{ url_for('viz_generate_bp.generate_visualization') }}" method="post" class="domain-compare-form">
             <input type="hidden" name="domains" value="{{ domain.id }}">
             
             <div class="row justify-content-center">

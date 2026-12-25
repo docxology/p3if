@@ -22,7 +22,6 @@ from p3if.core.models import BasePattern
 from ..base import Visualizer
 from p3if.utils.config import Config
 from p3if.utils.performance import get_performance_monitor, get_cache, performance_timer
-from p3if.utils.output_organizer import get_output_organizer
 
 
 class VisualizationType(StrEnum):
@@ -426,9 +425,9 @@ class InteractiveVisualizer(Visualizer):
         if cube_data is None:
             cube_data = self.generate_3d_cube_data()
 
-        # Use output organizer for consistent directory structure
-        organizer = get_output_organizer()
-        output_path = organizer.get_visualization_path("3d_cube", Path(output_file).name)
+        # Write the HTML file exactly where the caller requested it.
+        output_path = Path(output_file)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Convert the data to JSON for embedding in JavaScript
         data_json = json.dumps(cube_data)

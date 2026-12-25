@@ -2,10 +2,17 @@
 Integration tests for all website HTML and template routes (P11).
 """
 
+import os
+import subprocess
+import sys
+
 import pytest
 from pathlib import Path
 
 from website.app import create_app
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+WEBSITE_DIR = REPO_ROOT / "website"
 
 
 @pytest.fixture
@@ -116,3 +123,131 @@ class TestWebsiteTemplateRoutes:
 
         assert app.secret_key != "p3if-development-key"
         assert len(app.secret_key) >= 32
+
+
+class TestPortalLauncher:
+    """The documented launchers must work without the repo root on sys.path."""
+
+    def test_launcher_imports_with_website_dir_on_sys_path(self):
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import runpy; ns = runpy.run_path('run.py', run_name='smoke'); "
+                "assert ns['app'] is not None",
+            ],
+            cwd=WEBSITE_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+
+    def test_app_module_imports_with_website_dir_on_sys_path(self):
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        result = subprocess.run(
+            [sys.executable, "-c", "import app; assert app.app is not None"],
+            cwd=WEBSITE_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+
+
+class TestCrossOriginProtection:
+    """State-changing HTML routes must reject cross-origin submissions."""
+
+    def test_cross_origin_form_post_is_rejected_without_creating_files(
+        self, web_client, tmp_path, monkeypatch
+    ):
+        import website.routes.viz_generate as viz_generate
+
+        monkeypatch.setattr(viz_generate, "OUTPUT_DIR", tmp_path)
+        response = web_client.post(
+            "/visualizations/generate",
+            data={
+                "domains": ["healthcare", "blockchain"],
+                "viz_type": "network",
+                "output_name": "evil_probe",
+            },
+            headers={"Origin": "https://evil.example"},
+        )
+        assert response.status_code == 403
+        assert not (tmp_path / "evil_probe").exists()
+
+    def test_missing_origin_form_post_is_rejected(self, web_client):
+        response = web_client.post(
+            "/visualizations/generate",
+            data={
+                "domains": ["healthcare", "blockchain"],
+                "viz_type": "network",
+                "output_name": "no_origin_probe",
+            },
+        )
+        assert response.status_code == 403
+
+
+class TestVisualizationGeneration:
+    """The portal must build a real framework for visualization generation."""
+
+    @pytest.mark.parametrize("viz_type", ["matrix", "network", "cube"])
+    def test_generate_visualization_creates_output_and_redirects(
+        self, web_client, tmp_path, monkeypatch, viz_type
+    ):
+        import website.routes.viz_generate as viz_generate
+
+        monkeypatch.setattr(viz_generate, "OUTPUT_DIR", tmp_path)
+        output_name = f"probe_{viz_type}"
+        response = web_client.post(
+            "/visualizations/generate",
+            data={
+                "domains": ["healthcare", "blockchain"],
+                "viz_type": viz_type,
+                "output_name": output_name,
+            },
+            headers={"Origin": "http://localhost"},
+        )
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith(f"/visualizations/{output_name}")
+        generated = list((tmp_path / output_name / "visualizations").iterdir())
+        assert generated, "visualization output was not created"
+        assert any(path.stat().st_size > 0 for path in generated)
+
+    def test_unknown_visualization_type_does_not_create_directory(
+        self, web_client, tmp_path, monkeypatch
+    ):
+        import website.routes.viz_generate as viz_generate
+
+        monkeypatch.setattr(viz_generate, "OUTPUT_DIR", tmp_path)
+        response = web_client.post(
+            "/visualizations/generate",
+            data={
+                "domains": ["healthcare", "blockchain"],
+                "viz_type": "bogus",
+                "output_name": "bogus_probe",
+            },
+            headers={"Origin": "http://localhost"},
+        )
+        assert response.status_code == 302
+        assert not (tmp_path / "bogus_probe").exists()
+
+
+class TestDomainStatistics:
+    """Domain explorer pages must show real statistics from the domain JSON."""
+
+    def test_domains_index_has_nonempty_stat_values(self, web_client):
+        response = web_client.get("/domains/")
+        assert response.status_code == 200
+        assert b'domain-stat-value"></div>' not in response.data
+        assert b">150<" in response.data
+
+    def test_domain_detail_shows_totals_and_pattern_types(self, web_client):
+        response = web_client.get("/domains/healthcare")
+        assert response.status_code == 200
+        assert b"150" in response.data
+        assert b"50 patterns" in response.data
+        assert b"Pattern Types" in response.data

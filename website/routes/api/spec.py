@@ -68,7 +68,15 @@ def get_openapi_spec():
                     "summary": "List patterns with optional filtering",
                     "parameters": [
                         {"name": "type", "in": "query", "schema": {"type": "string"}},
-                        {"name": "domain", "in": "query", "schema": {"type": "string"}},
+                        {
+                            "name": "domain",
+                            "in": "query",
+                            "description": (
+                                "Canonical lowercase domain id from GET /domains "
+                                "(e.g. healthcare); display names are also accepted."
+                            ),
+                            "schema": {"type": "string"},
+                        },
                         {"name": "tag", "in": "query", "schema": {"type": "string"}},
                         {"name": "search", "in": "query", "schema": {"type": "string"}},
                         {"name": "limit", "in": "query", "schema": {"type": "integer"}},
@@ -197,6 +205,10 @@ def get_openapi_spec():
                                         "format": {"type": "string"},
                                         "domains": {
                                             "type": "array",
+                                            "description": (
+                                                "Canonical lowercase domain ids from GET /domains; "
+                                                "display names are also accepted."
+                                            ),
                                             "items": {"type": "string"},
                                         },
                                         "include_relationships": {"type": "boolean"},

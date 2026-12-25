@@ -17,6 +17,7 @@ from flask import (
     flash, jsonify, session
 )
 from website.paths import DOMAINS_ROOT, OUTPUT_ROOT
+from website.routes.api.common import canonical_domain_id, load_framework
 
 # Make sure the core module is available
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -157,7 +158,7 @@ def generate_visualization():
     if not VISUALIZATION_AVAILABLE:
         flash("Visualization generation is unavailable: Visualization module could not be imported", "error")
         return redirect(url_for('viz_generate_bp.show_generate_form'))
-    
+
     # Get form data
     selected_domains = request.form.getlist('domains')
     viz_type = request.form.get('viz_type')
@@ -165,75 +166,83 @@ def generate_visualization():
     similarity_threshold = float(request.form.get('similarity_threshold', 0.5))
     include_summary = 'include_summary' in request.form
     save_data = 'save_data' in request.form
-    
+
+    if viz_type not in {"matrix", "network", "cube"}:
+        flash(f"Unknown visualization type: {viz_type}", "error")
+        return redirect(url_for('viz_generate_bp.show_generate_form'))
+
     # Validate selected domains
     if len(selected_domains) < 2:
         flash("Please select at least two domains for comparison", "error")
         return redirect(url_for('viz_generate_bp.show_generate_form'))
-    
+
+    # Load and validate domain data before creating any output directory.
+    domain_data = {}
+    domains_info = []
+    for raw_domain_id in selected_domains:
+        domain_id = canonical_domain_id(raw_domain_id)
+        safe_domain_id = secure_filename(domain_id)
+        if not safe_domain_id or safe_domain_id != domain_id:
+            flash(f"Invalid domain id: {raw_domain_id}", "error")
+            continue
+
+        domain_file = DOMAINS_ROOT / f"{safe_domain_id}.json"
+        if not domain_file.exists():
+            flash(f"Domain file not found: {raw_domain_id}", "error")
+            continue
+
+        try:
+            with open(domain_file, 'r') as f:
+                data = json.load(f)
+        except json.JSONDecodeError:
+            flash(f"Failed to parse domain file: {raw_domain_id}", "error")
+            continue
+
+        domain_data[safe_domain_id] = data
+        domains_info.append({
+            'id': safe_domain_id,
+            'name': data.get('domain') or data.get('name') or safe_domain_id,
+            'description': data.get('description', '')
+        })
+
+    if len(domain_data) < 2:
+        flash("Please select at least two valid domains", "error")
+        return redirect(url_for('viz_generate_bp.show_generate_form'))
+
     # Create output directory name if not provided
     if not output_name:
         timestamp = int(time.time())
-        domains_part = "_".join(selected_domains[:3])
-        if len(selected_domains) > 3:
-            domains_part += f"_plus{len(selected_domains)-3}"
+        domains_part = "_".join(list(domain_data)[:3])
+        if len(domain_data) > 3:
+            domains_part += f"_plus{len(domain_data)-3}"
         output_name = f"{domains_part}_{viz_type}_{timestamp}"
-    
+
     # Reduce the name to a single safe path component: secure_filename keeps
     # ASCII letters, digits, "_", "-" and ".", and drops separators and leading dots.
     output_name = secure_filename(output_name) or f"visualization_{int(time.time())}"
-    
-    # Create output directory
+
     output_path = OUTPUT_DIR / output_name
     if not OUTPUT_DIR.exists():
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    
+
     if output_path.exists():
         # Append unique identifier if directory already exists
         output_name = f"{output_name}_{uuid.uuid4().hex[:8]}"
         output_path = OUTPUT_DIR / output_name
-    
+
     output_path.mkdir(parents=True, exist_ok=True)
-    
-    # Load domain data
-    domain_data = {}
-    domains_info = []
-    for domain_id in selected_domains:
-        # Domain ids are plain file stems; reject anything secure_filename would change.
-        safe_domain_id = secure_filename(domain_id)
-        if not safe_domain_id or safe_domain_id != domain_id:
-            flash(f"Invalid domain id: {domain_id}", "error")
-            continue
-        domain_id = safe_domain_id
-        domain_file = DOMAINS_ROOT / f"{domain_id}.json"
-        if not domain_file.exists():
-            flash(f"Domain file not found: {domain_id}", "error")
-            continue
-            
-        try:
-            with open(domain_file, 'r') as f:
-                data = json.load(f)
-                domain_data[domain_id] = data
-                domains_info.append({
-                    'id': domain_id,
-                    'name': data.get('name', domain_id),
-                    'description': data.get('description', '')
-                })
-        except json.JSONDecodeError:
-            flash(f"Failed to parse domain file: {domain_id}", "error")
-            continue
-    
-    if not domain_data:
-        flash("No valid domain data found", "error")
-        return redirect(url_for('viz_generate_bp.show_generate_form'))
-    
+    visualizations_dir = output_path / "visualizations"
+    visualizations_dir.mkdir(exist_ok=True)
+
+    framework = load_framework(domain_data.keys())
+
     # Set generation status in session
     session['viz_generation'] = {
         'status': 'processing',
         'output_dir': output_name,
         'start_time': time.time()
     }
-    
+
     # Create metadata file
     metadata = {
         'title': f"Visualization of {', '.join(d['name'] for d in domains_info)}",
@@ -245,10 +254,10 @@ def generate_visualization():
         'similarity_threshold': similarity_threshold,
         'generated_by': 'web_interface'
     }
-    
+
     with open(output_path / 'metadata.json', 'w') as f:
         json.dump(metadata, f, indent=2)
-    
+
     # Save source data if requested
     if save_data:
         data_dir = output_path / 'data'
@@ -256,64 +265,60 @@ def generate_visualization():
         for domain_id, data in domain_data.items():
             with open(data_dir / f"{domain_id}.json", 'w') as f:
                 json.dump(data, f, indent=2)
-    
+
     # Begin generation based on visualization type
     try:
         if viz_type == 'matrix':
-            matrix_visualizer = MatrixVisualizer(None)  # We'll just use static methods
-            # Create output file path
-            output_file = output_path / "similarity_matrix.html"
+            matrix_visualizer = MatrixVisualizer(framework)
+            output_file = visualizations_dir / "similarity_matrix.png"
             matrix_visualizer.visualize_similarity_matrix(
                 file_path=output_file,
-                pattern_type="property"  # default to properties
+                pattern_type="property"
             )
-            result = str(output_file)
         elif viz_type == 'network':
-            network_visualizer = NetworkVisualizer(None)  # We'll just use static methods
-            # Create output file path
-            output_file = output_path / "network_graph.html"
+            network_visualizer = NetworkVisualizer(framework)
+            output_file = visualizations_dir / "network_graph.png"
             network_visualizer.visualize_full_network(
                 file_path=output_file,
                 layout="spring"
             )
-            result = str(output_file)
-        elif viz_type == 'cube':
-            interactive_visualizer = InteractiveVisualizer(None)  # We'll just use static methods
-            # Create output file path
-            output_file = output_path / "3d_cube.html"
+        else:
+            interactive_visualizer = InteractiveVisualizer(framework)
+            output_file = visualizations_dir / "3d-cube.html"
             interactive_visualizer.generate_3d_cube_html(
                 output_file=output_file,
-                title=f"3D Pattern Cube - {', '.join(selected_domains)}"
+                title=f"3D Pattern Cube - {', '.join(domain_data)}"
             )
-            result = str(output_file)
-        else:
-            flash(f"Unknown visualization type: {viz_type}", "error")
-            return redirect(url_for('viz_generate_bp.show_generate_form'))
-        
+
+        if not output_file.exists():
+            raise RuntimeError(f"Visualizer did not create {output_file}")
+
+        result = str(output_file)
+
         # Update metadata with result
         metadata['output_file'] = result
-        
+
         # Generate analysis summary if requested
         if include_summary:
             # For now, skip summary generation as we don't have the method
             # Just mark it as false in metadata
             metadata['has_summary'] = False
-        
+
         # Update session status
         session['viz_generation'] = {
             'status': 'complete',
             'output_dir': output_name,
             'end_time': time.time()
         }
-        
+
         flash("Visualization successfully generated", "success")
         return redirect(url_for('visualizations.show_visualization', output_dir=output_name))
-        
+
     except Exception:
         # Full details go to the server log only; the session cookie, the
         # error marker (served under /output/) and the flash message are client-visible.
         logging.exception("Visualization generation failed")
-        
+
         # Update session status
         session['viz_generation'] = {
             'status': 'failed',
@@ -321,11 +326,11 @@ def generate_visualization():
             'error': 'Visualization generation failed; see the server log for details.',
             'end_time': time.time()
         }
-        
+
         # Create error marker for the output directory
         with open(output_path / 'error.txt', 'w') as f:
             f.write("Error generating visualization; see the server log for details.\n")
-        
+
         flash("Failed to generate visualization. See the server log for details.", "error")
         return redirect(url_for('viz_generate_bp.show_generate_form'))
 

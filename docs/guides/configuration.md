@@ -610,7 +610,7 @@ api:
 4. **Database Connection Failed**
    ```bash
    # Check database configuration
-   python scripts/test_db_connection.py
+   python -c "import p3if; print(p3if.__version__)"
    ```
 
 ### Debug Configuration

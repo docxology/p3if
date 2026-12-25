@@ -626,3 +626,58 @@ class TestOpenApiSpec:
         assert registered == set(paths)
         for route in registered:
             assert "get" in paths[route] or "post" in paths[route]
+
+
+class TestDomainScopedData:
+    """Domain ids advertised by the API must filter patterns and exports."""
+
+    def test_patterns_filter_by_canonical_domain_id(self, client):
+        response = client.get("/api/v2/patterns?domain=healthcare&limit=10")
+
+        assert response.status_code == 200
+        data = response.get_json()["data"]
+        assert data["total_count"] > 0
+        assert {pattern["domain"] for pattern in data["patterns"]} == {"healthcare"}
+
+    def test_patterns_filter_by_display_name(self, client):
+        response = client.get("/api/v2/patterns?domain=HealthCare&limit=10")
+
+        assert response.status_code == 200
+        data = response.get_json()["data"]
+        assert data["total_count"] > 0
+        assert {pattern["domain"] for pattern in data["patterns"]} == {"healthcare"}
+
+    def test_export_applies_domain_filter_to_every_format(self, client):
+        import csv
+        import io
+        import xml.etree.ElementTree as ET
+
+        for export_format in ("json", "csv", "graphml"):
+            response = client.post(
+                "/api/v2/export",
+                json={"format": export_format, "domains": ["healthcare"]},
+            )
+            assert response.status_code == 200
+            payload = response.get_json()
+
+            if export_format == "json":
+                assert payload["metadata"]["total_patterns"] > 0
+                assert {p["domain"] for p in payload["patterns"]} == {"healthcare"}
+            elif export_format == "csv":
+                rows = list(csv.DictReader(io.StringIO(payload["patterns_csv"])))
+                assert rows
+                assert {row["domain"] for row in rows} == {"healthcare"}
+            else:
+                ns = {"g": "http://graphml.graphdrawing.org/xmlns"}
+                root = ET.fromstring(payload["graphml"])
+                keys = {
+                    key.attrib["attr.name"]: key.attrib["id"] for key in root.findall("g:key", ns)
+                }
+                node_domains = {
+                    data.text
+                    for node in root.findall(".//g:node", ns)
+                    for data in node.findall("g:data", ns)
+                    if data.attrib.get("key") == keys["domain"]
+                }
+                assert payload["metadata"]["node_count"] > 0
+                assert node_domains == {"healthcare"}

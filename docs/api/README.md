@@ -79,7 +79,9 @@ GET /patterns/{pattern_id}
 - `GET /patterns` returns patterns loaded from the committed `data/domains/`
   library. Query parameters: `type`, `domain`, `tag`, `search`, `limit`
   (default 100), `offset` (default 0). Response `data` contains `patterns`,
-  `total_count`, `returned_count`, and `pagination`.
+  `total_count`, `returned_count`, and `pagination`. The `domain` filter uses
+  the canonical lowercase ids returned by `GET /domains` (for example
+  `healthcare`); display names such as `HealthCare` are normalized.
 - `GET /patterns/{pattern_id}` returns `data.pattern` and its
   `data.relationships`; unknown IDs return `404`.
 
@@ -146,7 +148,9 @@ Request body (JSON):
 }
 ```
 
-Supported formats: `json`, `csv`, `graphml`. The response sets a
+Supported formats: `json`, `csv`, `graphml`. `domains` accepts the canonical
+lowercase ids returned by `GET /domains` (for example `healthcare`) and is
+applied to patterns and relationships in every format. The response sets a
 `Content-Disposition` header for download. Unsupported formats return `400`.
 
 ### OpenAPI
