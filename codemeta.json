@@ -1,0 +1,20 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "P3IF",
+  "description": "P3IF (Properties, Processes, Perspectives Inter-Framework) in Python: compose and validate requirements patterns across security, healthcare, and cognitive-security domains, with interchange snapshots, analysis, and visualization.",
+  "version": "2.5.0",
+  "license": "https://spdx.org/licenses/MIT.html",
+  "codeRepository": "https://github.com/docxology/p3if",
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "Daniel Ari",
+      "familyName": "Friedman",
+      "@id": "https://orcid.org/0000-0001-6232-9096"
+    }
+  ],
+  "dateModified": "2026-12-26",
+  "programmingLanguage": "Python",
+  "runtimePlatform": "Python 3.13+"
+}

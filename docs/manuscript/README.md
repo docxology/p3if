@@ -15,6 +15,23 @@ The [citation accuracy and review effort comparison](../studies/citation-effort-
 
 The [source navigation ablation](../studies/navigation-ablation-results.md) isolates the navigation array on fresh held-out revisions and publishes exact citation scores, measured reader effort, and live FOLIO verification. [Archived navigation-ablation artifacts](navigation-ablation/README.md)
 
+## Standard layout and offline validation
+
+`docs/manuscript/config.yaml` lists the six ordered sections in `files`
+(`00_abstract.md`, `01_background.md`, `02_methods.md`, `03_results.md`,
+`04_discussion.md`, `99_references.md`); all are placeholder-free and
+`references.bib` holds the bibliography. The existing replay + pinned Template
+recipe above remains the full scientific build. For the repository-standard
+offline validate/render/check with deterministic manifest digests under the
+ignored `output/manuscript/` directory, run from the repository root:
+
+```sh
+python -m pip install pyyaml
+python scripts/render_manuscript.py --root . --formats md,html
+python scripts/render_manuscript.py --root . --check
+python scripts/check_versioning.py
+```
+
 ## Render the manuscript
 
 Use Git, uv, Pandoc with matching pandoc-crossref, and XeLaTeX. The local

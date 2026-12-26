@@ -99,3 +99,4 @@ dmypy.json
 # P3IF specific
 *.log
 .DS_Store
+output/manuscript/

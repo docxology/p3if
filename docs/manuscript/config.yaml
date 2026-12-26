@@ -4,6 +4,14 @@ paper:
   version: "2.5.0"
 authors:
   - name: P3IF Contributors
+files:
+  - 00_abstract.md
+  - 01_background.md
+  - 02_methods.md
+  - 03_results.md
+  - 04_discussion.md
+  - 99_references.md
+
 publication:
   github_repository: docxology/p3if
   repository_url: https://github.com/docxology/p3if
