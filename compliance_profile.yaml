@@ -1,0 +1,38 @@
+standard: docxology-public-repository-standard
+standard_version: "0.1.0"
+inherits: docxology/template
+
+language: python
+layout:
+  package_root: src/p3if
+  package: p3if
+  cli: p3if.cli:main (console script)
+  tests: "tests/ (unit/, integration/, visualization/; pytest with xdist loadgroup)"
+manifest:
+  package_manifest: pyproject.toml
+  dependency_lock: uv.lock
+  python_requires: ">=3.13"
+versioning:
+  scheme: semver
+  current: "2.5.0"
+  sources:
+    - pyproject.toml
+    - src/p3if/__init__.py
+    - CITATION.cff
+    - CHANGELOG.md
+    - codemeta.json
+    - docs/manuscript/config.yaml (paper.version)
+manuscript:
+  token_free_sources: "docs/manuscript/00_abstract.md, 01_background.md, 02_methods.md, 03_results.md, 04_discussion.md, 99_references.md (no placeholders)"
+  config_files: "the six ordered sections above"
+  bibliography: docs/manuscript/references.bib
+  rebuild: "docs/reproduce_interchange.py + pinned Template pipeline (see docs/manuscript/README.md); standard offline render uses scripts/render_manuscript.py"
+tests:
+  minimum_test_files: 1
+  suite: "uv run --no-sync pytest tests/ -n 2 (full suite); standard contract test: python -m pytest -q -o addopts='' --noconftest tests/unit/test_repository_standard.py"
+recommended_file_rules: >-
+  codemeta.json, compliance_profile.yaml, run.sh, docs/releases/, and
+  docs/manuscript/figures/ are provided; docs/api/index.md is a curated index
+  of the Python package/CLI alongside the existing web API reference in
+  docs/api/README.md.
+license: MIT (root LICENSE; CITATION.cff license: MIT; pyproject license MIT)

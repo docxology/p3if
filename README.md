@@ -9,3 +9,18 @@ declared relationships, compare revisions, and visualize changes.
 - [Build the manuscript](docs/manuscript/README.md) from the shipped domain and synthetic archive fixture. The fixture checks archive handling and does not measure external systems.
 
 Requires Python 3.13 or newer. [Release history](docs/releases/CHANGELOG.md) · [MIT License](LICENSE)
+
+## Testing
+
+The pytest suite covers the core framework, interchange CLI and schemas, analysis, visualization, and repository-standard contract checks. Run it with the locked environment (see [docs/verification.md](docs/verification.md)):
+
+```bash
+uv sync --frozen
+uv run --no-sync pytest tests/ -n 2
+```
+
+The repository-standard checks also validate the manuscript in [docs/manuscript/config.yaml](docs/manuscript/config.yaml), render it offline, and verify version `2.5.0` consistency. See [docs/verification.md](docs/verification.md) for exact commands and [docs/guides/testing.md](docs/guides/testing.md) for the test layout.
+
+## Citation
+
+See [CITATION.cff](CITATION.cff) for citation metadata, including version `2.5.0`, the MIT license, and the repository code URL. Cite the software with the metadata in `CITATION.cff`.

@@ -64,6 +64,14 @@ The P3IF documentation is organized into the following sections:
 - [Canonical manuscript and reproduction](manuscript/README.md)
 - Find the interchange methods, software conformance reports, and archived reviewer studies. [Study evidence](studies/README.md)
 
+## Repository standard
+
+- [Repository standard compliance](repository-standard.md)
+- [Complete documentation index](documentation-index.md)
+- [Verification record](verification.md)
+- [API index](api/index.md) and [web API reference](api/README.md)
+- [Testing guide](guides/testing.md), [manuscript rendering guide](guides/manuscript-rendering.md), [versioning and releases guide](guides/versioning-and-releases.md), [release notes v2.5.0](releases/v2.5.0.md)
+
 ## User Guides
 
 ### Installation and Setup
