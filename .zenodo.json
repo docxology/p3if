@@ -1,0 +1,13 @@
+{
+  "title": "P3IF: Properties, Processes, and Perspectives Inter-Framework",
+  "version": "2.5.0",
+  "license": "MIT",
+  "upload_type": "software",
+  "description": "P3IF describes systems through Properties, Processes, and Perspectives with Python APIs, CLI tools, validation, comparison, and visualization.",
+  "creators": [
+    {
+      "name": "Friedman, Daniel Ari",
+      "orcid": "0000-0001-6232-9096"
+    }
+  ]
+}
