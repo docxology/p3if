@@ -186,6 +186,30 @@ class TestExportFunctions:
             patterns_path.unlink(missing_ok=True)
             rels_path.unlink(missing_ok=True)
 
+    def test_csv_round_trip_preserves_perspective_viewpoint(self, tmp_path: Path) -> None:
+        """Preserve a non-default viewpoint through CSV export and import."""
+        from p3if.core.framework import P3IFFramework
+        from p3if.core.models import Perspective
+        from p3if.data.exporters import export_to_csv
+        from p3if.data.importers import import_from_csv
+
+        framework = P3IFFramework()
+        perspective = Perspective(
+            id="operations-perspective",
+            name="Operations",
+            description="Operational concerns",
+            domain="test",
+            viewpoint="Reliability, maintenance, and support",
+        )
+        framework.add_pattern(perspective)
+
+        paths = export_to_csv(framework, tmp_path / "patterns.csv", tmp_path / "relationships.csv")
+        imported = import_from_csv(paths["patterns"], paths["relationships"])
+
+        restored = imported.get_pattern(perspective.id)
+        assert isinstance(restored, Perspective)
+        assert restored.viewpoint == perspective.viewpoint
+
     def test_export_to_graphml_function(self):
         """Test the export_to_graphml standalone function."""
         from p3if.core.framework import P3IFFramework
