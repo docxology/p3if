@@ -17,34 +17,34 @@ def get_relationships():
     try:
         framework = load_framework()
 
-        property_id = request.args.get("property_id")
-        process_id = request.args.get("process_id")
-        perspective_id = request.args.get("perspective_id")
-        relationship_type = request.args.get("type")
+        fields = {
+            key: request.args[key]
+            for key in ("property_id", "process_id", "perspective_id")
+            if request.args.get(key)
+        }
+        if request.args.get("type"):
+            fields["relationship_type"] = request.args["type"]
         min_strength = request.args.get("min_strength", type=float)
         min_confidence = request.args.get("min_confidence", type=float)
         limit = request.args.get("limit", 100, type=int)
         offset = request.args.get("offset", 0, type=int)
 
-        relationships = []
-
-        if property_id or process_id or perspective_id:
-            pattern_ids = [pid for pid in [property_id, process_id, perspective_id] if pid]
-            for pid in pattern_ids:
-                relationships.extend(framework.get_relationships_by_pattern(pid))
-        elif relationship_type:
-            relationships = framework.get_relationships_by_type(relationship_type)
-        else:
-            relationships = list(framework._relationships.values())
-
-        # Apply filters
+        # Visit the ID-keyed collection once, even when several axes match.
         filtered_relationships = []
-        for rel in relationships:
-            if min_strength and rel.strength < min_strength:
+        for rel in framework.get_all_relationships():
+            if any(getattr(rel, key) != value for key, value in fields.items()):
                 continue
-            if min_confidence and rel.confidence < min_confidence:
+            if min_strength is not None and rel.strength < min_strength:
+                continue
+            if min_confidence is not None and rel.confidence < min_confidence:
                 continue
             filtered_relationships.append(rel)
+
+        filters: dict[str, str | float] = dict(fields)
+        if min_strength is not None:
+            filters["min_strength"] = min_strength
+        if min_confidence is not None:
+            filters["min_confidence"] = min_confidence
 
         total_count = len(filtered_relationships)
         paginated_relationships = filtered_relationships[offset:offset + limit]
@@ -64,14 +64,7 @@ def get_relationships():
                 },
             },
             "metadata": {
-                "filters_applied": {
-                    "property_id": property_id,
-                    "process_id": process_id,
-                    "perspective_id": perspective_id,
-                    "relationship_type": relationship_type,
-                    "min_strength": min_strength,
-                    "min_confidence": min_confidence,
-                },
+                "filters_applied": filters,
                 "generated_at": datetime.now(timezone.utc).isoformat(),
             },
         })

@@ -27,6 +27,14 @@ standard.
   contract tests, manuscript validation/render/check, version consistency, and
   the compliance audit.
 
+### Fixed
+
+- Framework copies now isolate nested pattern and relationship data. Dimension
+  moves reject occupied targets before modifying any relationships.
+- The v2 API combines pattern and relationship filters before pagination,
+  counts each relationship once and returns computed pattern analysis.
+- YAML readers can load the compliance profile's license description.
+
 ## [2.5.0] - 2026-07-23
 
 Type-annotations and test-coverage release: fixed the `OperationFailedError`

@@ -69,10 +69,10 @@ are preserved unchanged.
   `test_repository_standard.py`); `pytest.ini` defaults to
   `-n auto --dist loadgroup`. Run with `uv run --no-sync pytest tests/ -n 2`
   (cap workers on shared machines).
-- Added `tests/unit/test_repository_standard.py` (standard library only): verifies
-  the required docs, manuscript section list and placeholder-free availability,
-  version `2.5.0` consistency, README test/citation tokens, MIT license, and
-  existing CONTRIBUTING pointer.
+- `tests/unit/test_repository_standard.py` parses the compliance profile with
+  PyYAML when available. It also checks the required docs, placeholder-free
+  manuscript sections, version `2.5.0` consistency, README test and citation
+  text, MIT license and existing CONTRIBUTING pointer.
 - Existing `.github/workflows/ci.yml` matrix (Python 3.13, 3.14, 3.15.2) runs
   `uv lock --check`, `uv sync --frozen`, ruff, black, mypy, `pytest tests/
   --cov=p3if`, and `uv build`.

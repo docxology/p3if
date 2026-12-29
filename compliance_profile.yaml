@@ -35,4 +35,4 @@ recommended_file_rules: >-
   docs/manuscript/figures/ are provided; docs/api/index.md is a curated index
   of the Python package/CLI alongside the existing web API reference in
   docs/api/README.md.
-license: MIT (root LICENSE; CITATION.cff license: MIT; pyproject license MIT)
+license: "MIT (root LICENSE; CITATION.cff license: MIT; pyproject license MIT)"

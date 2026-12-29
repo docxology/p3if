@@ -17,26 +17,31 @@ def get_patterns():
     try:
         framework = load_framework()
 
-        pattern_type = request.args.get("type")
-        domain = request.args.get("domain")
-        tag = request.args.get("tag")
+        filters = {
+            key: request.args[key]
+            for key in ("type", "domain", "tag", "search")
+            if request.args.get(key)
+        }
         limit = request.args.get("limit", 100, type=int)
         offset = request.args.get("offset", 0, type=int)
-        search = request.args.get("search")
 
-        patterns = []
-
-        if pattern_type:
-            patterns = framework.get_patterns_by_type(pattern_type)
-        elif search:
-            patterns = framework.search_patterns(search, limit)
-        elif domain:
-            patterns = framework.get_patterns_by_domain(canonical_domain_id(domain))
-        elif tag:
-            patterns = framework.get_patterns_by_tag(tag)
+        if "search" in filters:
+            # The framework normally caps search results. Page only after filtering.
+            patterns = framework.search_patterns(filters["search"], limit=len(framework))
+        elif filters:
+            patterns = framework.get_all_patterns()
         else:
-            collection = framework.get_pattern_collection()
-            patterns = collection.all_patterns()
+            # Preserve the unfiltered listing's grouping by pattern type.
+            patterns = framework.get_pattern_collection().all_patterns()
+
+        if "type" in filters:
+            patterns = [pattern for pattern in patterns if pattern.type == filters["type"]]
+        if "domain" in filters:
+            domain = canonical_domain_id(filters["domain"])
+            patterns = [pattern for pattern in patterns if pattern.domain == domain]
+        if "tag" in filters:
+            tag = filters["tag"].lower()
+            patterns = [pattern for pattern in patterns if tag in pattern.tags]
 
         total_count = len(patterns)
         paginated_patterns = patterns[offset:offset + limit]
@@ -54,12 +59,7 @@ def get_patterns():
                 },
             },
             "metadata": {
-                "filters_applied": {
-                    "type": pattern_type,
-                    "domain": domain,
-                    "tag": tag,
-                    "search": search,
-                },
+                "filters_applied": filters,
                 "generated_at": datetime.now(timezone.utc).isoformat(),
             },
         })

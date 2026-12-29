@@ -405,19 +405,19 @@ class P3IFFramework(MetadataMixin):
 
     def copy(self) -> "P3IFFramework":
         """
-        Create a deep copy of the framework.
+        Deep-copy the graph into a new in-memory framework.
+
+        The copy gets fresh indexes, caches and configuration. It does not
+        share the source storage backend or write the snapshot to disk.
 
         Returns:
             A new P3IFFramework instance with copied patterns and relationships
         """
+        patterns, relationships = self.snapshot_models()
         new_framework = P3IFFramework()
-
-        # Copy patterns
-        for pattern in self._patterns.values():
+        for pattern in patterns:
             new_framework.add_pattern(pattern)
-
-        # Copy relationships
-        for relationship in self._relationships.values():
+        for relationship in relationships:
             new_framework.add_relationship(relationship)
 
         return new_framework
@@ -901,7 +901,11 @@ class P3IFFramework(MetadataMixin):
         self, old_dimension: str | PatternType, new_dimension: str | PatternType
     ) -> int:
         """
-        Hot-swap one dimension with another across all relationships.
+        Move existing IDs to an empty dimension across all relationships.
+
+        This changes the role of each endpoint, preserving its pattern ID.
+        Moving a dimension to itself is a no-op. All affected relationships
+        are checked before any changes are made.
 
         Args:
             old_dimension: The dimension to replace
@@ -909,6 +913,10 @@ class P3IFFramework(MetadataMixin):
 
         Returns:
             Number of relationships modified
+
+        Raises:
+            ValueError: If a dimension is invalid, a target is occupied, or
+                a resulting relationship would lack two valid endpoints.
         """
         with self._lock:
             if isinstance(old_dimension, PatternType):
@@ -930,24 +938,37 @@ class P3IFFramework(MetadataMixin):
             if new_dimension not in ["property", "process", "perspective"]:
                 raise ValueError(f"Invalid dimension: {new_dimension}")
 
-            modified_count = 0
+            if old_dimension == new_dimension:
+                return 0
+
             old_attr = f"{old_dimension}_id"
             new_attr = f"{new_dimension}_id"
 
+            moves: list[tuple[Relationship, str]] = []
             for relationship in self._relationships.values():
-                if (
-                    hasattr(relationship, old_attr)
-                    and hasattr(relationship, new_attr)
-                    and getattr(relationship, old_attr)
-                ):
-                    old_value = getattr(relationship, old_attr)
-                    setattr(relationship, new_attr, old_value)
-                    setattr(relationship, old_attr, None)
-                    relationship.updated_at = datetime.now(UTC)
-                    modified_count += 1
+                old_value = getattr(relationship, old_attr)
+                if old_value is None:
+                    continue
+                if getattr(relationship, new_attr) is not None:
+                    raise ValueError(f"Relationship {relationship.id} already has a {new_attr}")
 
-            if modified_count > 0:
-                # Rebuild indexes after changes
+                # Moving to an empty slot preserves exactly these endpoints.
+                connected = relationship.get_connected_patterns()
+                if len(connected) < 2:
+                    raise ValueError("A relationship must connect at least two dimensions")
+                for pattern_id in connected:
+                    if pattern_id not in self._patterns:
+                        raise ValueError(f"Referenced pattern {pattern_id} does not exist")
+                moves.append((relationship, old_value))
+
+            for relationship, old_value in moves:
+                # Set the target first to satisfy assignment validation throughout.
+                setattr(relationship, new_attr, old_value)
+                setattr(relationship, old_attr, None)
+                relationship.updated_at = datetime.now(UTC)
+
+            modified_count = len(moves)
+            if modified_count:
                 self._rebuild_indexes()
                 self._invalidate_metrics_cache()
 

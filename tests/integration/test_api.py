@@ -2,9 +2,14 @@
 Comprehensive tests for the P3IF API endpoints.
 """
 
+import json
+from pathlib import Path
+
 import pytest
+from flask.testing import FlaskClient
 
 from website.app import create_app
+from website.routes.api import common
 from p3if.core.framework import P3IFFramework
 from tests.fixtures.helpers import (
     create_pattern_with_metadata,
@@ -24,6 +29,58 @@ def app():
 def client(app):
     """Create a test client."""
     return app.test_client()
+
+
+@pytest.fixture
+def library_client(
+    client: FlaskClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> FlaskClient:
+    """Load two real domain files with overlapping patterns and relationships."""
+    monkeypatch.setattr(common, "DOMAINS_ROOT", tmp_path)
+    monkeypatch.setattr(common, "_FRAMEWORK_CACHE", {})
+    monkeypatch.setattr(common, "_INDEX_ALIASES", None)
+    index = {"domains": [{"id": "alpha", "name": "First Lab"}]}
+    (tmp_path / "index.json").write_text(json.dumps(index), encoding="utf-8")
+    pair = {
+        "property_id": "p1",
+        "process_id": "q1",
+        "perspective_id": "v1",
+        "relationship_type": "causal",
+        "strength": 0.8,
+        "confidence": 0.9,
+    }
+    alpha = {
+        "patterns": {
+            "properties": [
+                {"id": "p1", "name": "DNA", "tags": ["lab"]},
+                {"id": "p2", "name": "Sample", "description": "DNA", "tags": ["lab"]},
+                {"id": "p3", "name": "DNA sample"},
+                {"id": "p4", "name": "Protein", "tags": ["lab"]},
+            ],
+            "processes": [
+                {"id": "q1", "name": "DNA test", "tags": ["lab"]},
+                {"id": "q2", "name": "Other test"},
+            ],
+            "perspectives": [{"id": "v1", "name": "Reviewer"}],
+        },
+        "relationships": [
+            {**pair, "id": "a"},
+            {**pair, "id": "b", "strength": 1.0},
+            {**pair, "id": "other-property", "property_id": "p2"},
+            {**pair, "id": "other-process", "process_id": "q2"},
+            {**pair, "id": "two-axes", "perspective_id": None},
+            {**pair, "id": "other-type", "relationship_type": "dependency"},
+            {**pair, "id": "weak", "strength": 0.1},
+            {**pair, "id": "uncertain", "confidence": 0.1},
+        ],
+    }
+    beta = {
+        "patterns": {"properties": [{"id": "p5", "name": "DNA", "tags": ["lab"]}]},
+        "relationships": [{**pair, "id": "cross", "property_id": "p5"}],
+    }
+    for domain, payload in (("alpha", alpha), ("beta", beta)):
+        (tmp_path / f"{domain}.json").write_text(json.dumps(payload), encoding="utf-8")
+    return client
 
 
 @pytest.fixture
@@ -196,6 +253,35 @@ class TestPatternEndpoints:
         response = client.get("/api/v2/patterns?page=2&limit=10")
         assert response.status_code == 200
 
+    def test_combined_pattern_filters_before_pagination(self, library_client: FlaskClient) -> None:
+        """Match every filter, including aliases and description text, before slicing."""
+        filters = {"domain": "First Lab", "type": "property", "tag": "LAB", "search": "dna"}
+        response = library_client.get(
+            "/api/v2/patterns", query_string={**filters, "limit": 1, "offset": 1}
+        )
+        assert response.status_code == 200
+        result = response.get_json()
+        data = result["data"]
+        assert [pattern["id"] for pattern in data["patterns"]] == ["p2"]
+        assert data["total_count"] == 2 and data["returned_count"] == 1
+        assert data["pagination"] == {"limit": 1, "offset": 1, "has_more": False}
+        assert result["metadata"]["filters_applied"] == filters
+
+    def test_search_counts_all_pages(self, library_client: FlaskClient) -> None:
+        """Search tags too, and omit empty filters from metadata."""
+        result = library_client.get("/api/v2/patterns?search=lab&tag=&offset=2&limit=1").get_json()
+        assert result["metadata"]["filters_applied"] == {"search": "lab"}
+        data = result["data"]
+        assert data["total_count"] == 5
+        assert [pattern["id"] for pattern in data["patterns"]] == ["p4"]
+        assert data["pagination"]["has_more"] is True
+
+    def test_disjoint_pattern_filters(self, library_client: FlaskClient) -> None:
+        """A domain and a type with no overlap produce an empty page."""
+        result = library_client.get("/api/v2/patterns?type=process&domain=beta").get_json()
+        assert result["data"]["total_count"] == 0
+        assert result["data"]["patterns"] == []
+
     def test_get_pattern_by_id(self, client):
         """Test getting a specific pattern by ID."""
         # Test pattern not found case (empty framework)
@@ -255,6 +341,45 @@ class TestRelationshipEndpoints:
         # Test with confidence filter
         response = client.get("/api/v2/relationships?min_confidence=0.7")
         assert response.status_code == 200
+
+    def test_relationship_filters_intersect_before_paging(
+        self, library_client: FlaskClient
+    ) -> None:
+        """Distinct relationships on the same axes each count once, including exact bounds."""
+        axes = {"property_id": "p1", "process_id": "q1", "perspective_id": "v1"}
+        filters = {**axes, "min_strength": 0.8, "min_confidence": 0.9}
+        response = library_client.get(
+            "/api/v2/relationships",
+            query_string={**filters, "type": "causal", "limit": 1, "offset": 1},
+        )
+        assert response.status_code == 200
+        result = response.get_json()
+        data = result["data"]
+        assert [rel["id"] for rel in data["relationships"]] == ["b"]
+        assert data["total_count"] == 2 and data["returned_count"] == 1
+        assert data["pagination"] == {"limit": 1, "offset": 1, "has_more": False}
+        assert result["metadata"]["filters_applied"] == {**filters, "relationship_type": "causal"}
+
+    @pytest.mark.parametrize("query", ["property_id=q1", "process_id=p1", "perspective_id=q1"])
+    def test_rejects_wrong_axis_matches(self, library_client: FlaskClient, query: str) -> None:
+        """An ID must match the requested axis even when it occurs elsewhere."""
+        result = library_client.get(f"/api/v2/relationships?{query}").get_json()
+        assert result["data"]["relationships"] == []
+        assert result["data"]["total_count"] == 0
+
+    def test_pair_matches_partial_relationships(self, library_client: FlaskClient) -> None:
+        """An unspecified third axis is unrestricted. Zero is a real threshold."""
+        result = library_client.get(
+            "/api/v2/relationships?property_id=p1&process_id=q1&min_strength=0&type="
+        ).get_json()
+        ids = [rel["id"] for rel in result["data"]["relationships"]]
+        assert ids == ["a", "b", "two-axes", "other-type", "weak", "uncertain"]
+        assert result["data"]["total_count"] == len(ids)
+        assert result["metadata"]["filters_applied"] == {
+            "property_id": "p1",
+            "process_id": "q1",
+            "min_strength": 0.0,
+        }
 
 
 class TestDomainEndpoints:
@@ -464,6 +589,52 @@ class TestAnalysisEndpoints:
         assert data["status"] == "success"
         assert "analysis" in data["data"]
         assert "timestamp" in data["data"]
+        overview = data["data"]["analysis"]["framework_statistics"]["overview"]
+        assert overview["total_patterns"] == data["metadata"]["framework_patterns"] > 0
+        assert overview["total_relationships"] == data["metadata"]["framework_relationships"] > 0
+
+    def test_analysis_reflects_the_loaded_graph(self, library_client: FlaskClient) -> None:
+        """Expose real statistics, communities and a cross-domain edge."""
+        response = library_client.get("/api/v2/analysis/patterns")
+        assert response.status_code == 200
+        analysis = response.get_json()["data"]["analysis"]
+        assert set(analysis["domain_comparison"]["domains"]) == {"alpha", "beta"}
+        assert analysis["framework_statistics"]["domains"] == {"alpha": 7, "beta": 1}
+        clusters = analysis["pattern_clusters"]
+        members = [node["id"] for group in clusters for node in group["nodes"]]
+        assert sorted(members) == ["p1", "p2", "p3", "p4", "p5", "q1", "q2", "v1"]
+        cross = analysis["cross_domain_relationships"]
+        assert cross["count"] == 1
+        assert cross["strongest_connections"][0]["relationship_id"] == "cross"
+
+    def test_empty_graph_analysis(
+        self, client: FlaskClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An empty library has a real zero-count summary and no communities."""
+        monkeypatch.setattr(common, "DOMAINS_ROOT", tmp_path)
+        monkeypatch.setattr(common, "_FRAMEWORK_CACHE", {})
+        response = client.get("/api/v2/analysis/patterns")
+        assert response.status_code == 200
+        analysis = response.get_json()["data"]["analysis"]
+        assert analysis["framework_statistics"]["overview"]["total_patterns"] == 0
+        assert analysis["pattern_clusters"] == []
+        assert analysis["cross_domain_relationships"]["count"] == 0
+
+    @pytest.mark.parametrize(
+        "method",
+        [
+            "p3if.core.analysis.MetaAnalyzer.get_domain_comparison",
+            "p3if.core.analysis.NetworkAnalyzer._calculate_modularity",
+        ],
+    )
+    def test_missing_analyzer_method_returns_error(
+        self, library_client: FlaskClient, monkeypatch: pytest.MonkeyPatch, method: str
+    ) -> None:
+        """A missing analysis capability must never produce an empty success."""
+        monkeypatch.delattr(method)
+        response = library_client.get("/api/v2/analysis/patterns")
+        assert response.status_code == 500
+        assert response.get_json()["status"] == "error"
 
     def test_analyze_patterns_with_filters(self, client):
         """Test pattern analysis with filters."""

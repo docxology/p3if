@@ -15,29 +15,22 @@ analysis_api_bp = Blueprint("api_analysis", __name__)
 def analyze_patterns():
     """Perform comprehensive pattern analysis."""
     try:
+        from p3if.core.analysis import MetaAnalyzer, NetworkAnalyzer
+
         framework = load_framework()
-
-        try:
-            from p3if.core.analysis.meta import MetaAnalyzer
-            analyzer = MetaAnalyzer(framework)
-
-            domain_comparison = analyzer.get_domain_comparison()
-            framework_stats = analyzer.get_framework_statistics()
-            pattern_clusters = analyzer.identify_pattern_clusters()
-
-            analysis_results = {
-                "domain_comparison": domain_comparison,
-                "framework_statistics": framework_stats,
-                "pattern_clusters": pattern_clusters,
-                "cross_domain_relationships": analyzer.analyze_cross_domain_relationships(),
-            }
-        except (ImportError, AttributeError):
-            analysis_results = {
-                "domain_comparison": {},
-                "framework_statistics": {},
-                "pattern_clusters": [],
-                "cross_domain_relationships": {},
-            }
+        analyzer = MetaAnalyzer(framework)
+        statistics = framework.get_summary_statistics()
+        clusters = NetworkAnalyzer(framework).get_communities(algorithm="label_propagation")
+        # NetworkAnalyzer reports an empty list on detection failure. Even
+        # isolated nodes belong to a community under label propagation.
+        if statistics["overview"]["total_patterns"] and not clusters["communities"]:
+            raise RuntimeError("Community detection failed for a nonempty framework")
+        analysis_results = {
+            "domain_comparison": analyzer.get_domain_comparison(),
+            "framework_statistics": statistics,
+            "pattern_clusters": clusters["communities"],
+            "cross_domain_relationships": analyzer.get_cross_domain_relationships(),
+        }
 
         return jsonify({
             "status": "success",
@@ -48,8 +41,8 @@ def analyze_patterns():
             },
             "metadata": {
                 "analyzed_at": datetime.now(timezone.utc).isoformat(),
-                "framework_patterns": len(framework._patterns),
-                "framework_relationships": len(framework._relationships),
+                "framework_patterns": statistics["overview"]["total_patterns"],
+                "framework_relationships": statistics["overview"]["total_relationships"],
                 "analysis_version": "2.0",
             },
         })

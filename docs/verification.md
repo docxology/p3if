@@ -22,8 +22,9 @@ The standard contract tests can also be run alone without the scientific
 stack. Observed on adoption: `tests/unit` with `-n 2` reported
 `395 passed, 1 skipped`; the standard file alone reported `4 passed`.
 
-Standard contract tests (standard library only, also collected by the full
-suite):
+The full suite also collects the standard contract tests. Install PyYAML
+alongside pytest to include the compliance profile parsing check when running
+them separately.
 
 ```bash
 python -m pytest -q -o addopts="" --noconftest tests/unit/test_repository_standard.py

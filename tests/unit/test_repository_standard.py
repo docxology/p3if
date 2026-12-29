@@ -1,7 +1,7 @@
 """Repository-standard contract tests for p3if.
 
-Standard library only so the compliance job can run this file without the full
-scientific stack; the full repository pytest suite also collects it.
+These tests run without the scientific stack. The compliance job and locked
+development environment include PyYAML for the profile parsing check.
 """
 
 from __future__ import annotations
@@ -10,6 +10,8 @@ import json
 import re
 import tomllib
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 MANUSCRIPT = ROOT / "docs" / "manuscript"
@@ -61,6 +63,16 @@ def test_required_standard_surfaces_exist() -> None:
     assert len(sorted((ROOT / "docs" / "releases").glob("*.md"))) >= 1
     assert (ROOT / "docs" / "manuscript" / "figures").is_dir()
     assert any((ROOT / ".github" / "workflows").glob("*.yml"))
+
+
+def test_compliance_profile_parses_as_yaml() -> None:
+    """The profile must parse with its license description intact."""
+    yaml = pytest.importorskip("yaml")
+    profile = yaml.safe_load((ROOT / "compliance_profile.yaml").read_text(encoding="utf-8"))
+    assert profile["standard"] == "docxology-public-repository-standard"
+    assert (
+        profile["license"] == "MIT (root LICENSE; CITATION.cff license: MIT; pyproject license MIT)"
+    )
 
 
 def test_manuscript_config_lists_real_placeholder_free_sections() -> None:
