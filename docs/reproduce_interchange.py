@@ -75,7 +75,7 @@ def main() -> None:
     axes.barh(labels, unlinked, left=linked, color="#d4a142", label="Unlinked")
     axes.invert_yaxis()
     axes.set_xlabel("Declared identities")
-    axes.legend()
+    axes.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncols=2, frameon=False)
     image.savefig(figures / "declared-coverage.png", dpi=170)
     plt.close(image)
     registry = {"figures": [{

@@ -177,52 +177,44 @@ def export_to_csv(
 
     try:
         # Export patterns
-        with open(patterns_file, "w", newline="") as csvfile:
-            fieldnames = ["id", "type", "name", "description", "domain", "tags"]
+        with open(patterns_file, "w", encoding="utf-8", newline="") as csvfile:
+            fieldnames = ["id", "type", "name", "description", "domain", "tags", "viewpoint"]
+            groups = {
+                kind: framework.get_patterns_by_type(kind)
+                for kind in ("property", "process", "perspective")
+            }
+            # Preserve the legacy column. Only ambiguous rows need the original list as well.
+            ambiguous = {
+                pattern.id
+                for patterns in groups.values()
+                for pattern in patterns
+                if any("," in tag for tag in pattern.tags)
+            }
+            if ambiguous:
+                fieldnames.append("tags_json")
             writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
             writer.writeheader()
 
-            # Export properties
-            for prop in framework.get_patterns_by_type("property"):
-                writer.writerow(
-                    {
-                        "id": prop.id,
-                        "type": "property",
-                        "name": prop.name,
-                        "description": prop.description,
-                        "domain": prop.domain if prop.domain else "",
-                        "tags": ",".join(prop.tags) if prop.tags else "",
+            for kind, patterns in groups.items():
+                for pattern in patterns:
+                    row = {
+                        "id": pattern.id,
+                        "type": kind,
+                        "name": pattern.name,
+                        "description": pattern.description,
+                        "domain": pattern.domain,
+                        "tags": ",".join(pattern.tags),
                     }
-                )
-
-            # Export processes
-            for proc in framework.get_patterns_by_type("process"):
-                writer.writerow(
-                    {
-                        "id": proc.id,
-                        "type": "process",
-                        "name": proc.name,
-                        "description": proc.description,
-                        "domain": proc.domain if proc.domain else "",
-                        "tags": ",".join(proc.tags) if proc.tags else "",
-                    }
-                )
-
-            # Export perspectives
-            for persp in framework.get_patterns_by_type("perspective"):
-                writer.writerow(
-                    {
-                        "id": persp.id,
-                        "type": "perspective",
-                        "name": persp.name,
-                        "description": persp.description,
-                        "domain": persp.domain if persp.domain else "",
-                        "tags": ",".join(persp.tags) if persp.tags else "",
-                    }
-                )
+                    if kind == "perspective":
+                        row["viewpoint"] = (
+                            pattern.viewpoint if isinstance(pattern, Perspective) else "default"
+                        )
+                    if pattern.id in ambiguous:
+                        row["tags_json"] = json.dumps(pattern.tags, ensure_ascii=False)
+                    writer.writerow(row)
 
         # Export relationships
-        with open(relationships_file, "w", newline="") as csvfile:
+        with open(relationships_file, "w", encoding="utf-8", newline="") as csvfile:
             fieldnames = [
                 "id",
                 "property_id",

@@ -30,8 +30,9 @@ Parent standard: [`../AGENTS.md`](../AGENTS.md).
 | `validate_system.py` | System validation and health checks | pytest suite, `p3if.utils.logging` | `python scripts/validate_system.py` |
 | `setup_development.py` | Development environment setup (`pip install -e .`, deps) | pip | `python scripts/setup_development.py` |
 | `view_p3if_website.py` | Open the local interactive dashboard in a browser | `p3if.data.synthetic.SyntheticDataGenerator`, `p3if.visualization.interactive.InteractiveVisualizer` | `python scripts/view_p3if_website.py` |
+| `render_manuscript.py` | Offline manuscript validation, rendering and receipt checks | `p3if.manuscript.main` | `python scripts/render_manuscript.py --root . --formats md,html` |
 
-7 Python files.
+See the [rendering guide](../docs/guides/manuscript-rendering.md) for the optional converters and evidence checks.
 
 ## Gotchas
 

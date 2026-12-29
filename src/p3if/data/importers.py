@@ -103,17 +103,34 @@ def import_from_csv(
 
     try:
         # Import patterns
-        with open(patterns_file, newline="") as csvfile:
+        with open(patterns_file, encoding="utf-8-sig", newline="") as csvfile:
             reader = csv.DictReader(csvfile)
             for row in reader:
                 pattern_type = row.get("type")
+
+                if pattern_type not in ("property", "process", "perspective"):
+                    logger.warning(f"Unknown pattern type: {pattern_type}")
+                    continue
+
+                # Legacy files always use literal comma-separated text, even for JSON-like tags.
+                raw_tags = row.get("tags") or ""
+                if row.get("tags_json"):
+                    tags = json.loads(row["tags_json"])
+                    if (
+                        not isinstance(tags, list)
+                        or not all(isinstance(tag, str) for tag in tags)
+                        or ",".join(tags) != raw_tags
+                    ):
+                        raise ValueError("tags_json must be a list of strings matching tags")
+                else:
+                    tags = raw_tags.split(",") if raw_tags else []
 
                 # Common pattern fields
                 pattern_kwargs: dict = {
                     "name": row.get("name"),
                     "description": row.get("description", ""),
                     "domain": row.get("domain", None) or None,
-                    "tags": row.get("tags", "").split(",") if row.get("tags") else [],
+                    "tags": tags,
                 }
 
                 # Preserve ID if provided in CSV
@@ -125,27 +142,26 @@ def import_from_csv(
                     pattern = Property(**pattern_kwargs)
                 elif pattern_type == "process":
                     pattern = Process(**pattern_kwargs)
-                elif pattern_type == "perspective":
+                else:
                     pattern_kwargs["viewpoint"] = row.get("viewpoint", "default")
                     pattern = Perspective(**pattern_kwargs)
-                else:
-                    logger.warning(f"Unknown pattern type: {pattern_type}")
-                    continue
 
                 framework.add_pattern(pattern)
 
         # Import relationships
-        with open(relationships_file, newline="") as csvfile:
+        with open(relationships_file, encoding="utf-8-sig", newline="") as csvfile:
             reader = csv.DictReader(csvfile)
             for row in reader:
-                relationship = Relationship(
-                    property_id=row.get("property_id", None),
-                    process_id=row.get("process_id", None),
-                    perspective_id=row.get("perspective_id", None),
-                    strength=RelationshipStrength(float(row.get("strength", 0.0))),
-                    confidence=ConfidenceScore(float(row.get("confidence", 0.0))),
-                )
-                framework.add_relationship(relationship)
+                relationship_data = {
+                    "property_id": row.get("property_id") or None,
+                    "process_id": row.get("process_id") or None,
+                    "perspective_id": row.get("perspective_id") or None,
+                    "strength": RelationshipStrength(float(row.get("strength", 0.0))),
+                    "confidence": ConfidenceScore(float(row.get("confidence", 0.0))),
+                }
+                if row.get("id"):
+                    relationship_data["id"] = row["id"]
+                framework.add_relationship(Relationship.model_validate(relationship_data))
 
         logger.info("Successfully imported data from CSV files")
         return framework

@@ -26,7 +26,9 @@ def _config_files(text: str) -> list[str]:
 
 
 def _paper_version(text: str) -> str | None:
-    match = re.search(r'^\s+version:\s*["\']?([^"\'\s#]+)', _yaml_block(text, "paper"), re.MULTILINE)
+    match = re.search(
+        r'^\s+version:\s*["\']?([^"\'\s#]+)', _yaml_block(text, "paper"), re.MULTILINE
+    )
     return match.group(1) if match else None
 
 
