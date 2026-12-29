@@ -18,6 +18,7 @@ These tests verify the specific bugs fixed in the second-pass improvement:
 import os
 import tempfile
 import unittest
+from pathlib import Path
 
 from p3if.core.framework import P3IFFramework
 from p3if.core.models import (
@@ -29,6 +30,7 @@ from p3if.core.models import (
 )
 from p3if.core.core import P3IFCore
 from p3if.core.composition import CompositionEngine, MultiplexingStrategy
+from p3if.utils.storage import JSONStorage
 
 
 class TestBatchOperations(unittest.TestCase):
@@ -158,6 +160,37 @@ class TestMetricsCalculation(unittest.TestCase):
         self.assertEqual(metrics.pattern_types_count.get("perspective", 0), 2)
 
 
+def test_copy_is_an_independent_in_memory_graph(tmp_path: Path) -> None:
+    """Editing either graph must leave the other models and backing store intact."""
+    path = tmp_path / "source.json"
+    source = P3IFFramework(storage_backend=JSONStorage(path))
+    prop = Property(name="Speed", description="Speed", domain="test", tags=["fast"])
+    proc = Process(name="Run", description="Run", domain="test")
+    source.add_pattern(prop)
+    source.add_pattern(proc)
+    rel = Relationship(property_id=prop.id, process_id=proc.id, metadata={"notes": ["first"]})
+    source.add_relationship(rel)
+    persisted = path.read_bytes()
+
+    copied = source.copy()
+    other = copied.get_pattern(prop.id)
+    edge = copied.get_relationship(rel.id)
+    assert other is not None and other is not prop
+    assert edge is not None and edge is not rel
+    assert copied.get_patterns_by_tag("fast")[0] is other
+    assert copied.get_relationships_by_pattern(prop.id)[0] is edge
+    other.add_tag("copy")
+    other.validation_status = "deprecated"
+    edge.metadata["notes"].append("second")
+    assert prop.tags == ["fast"] and not prop.is_deprecated()
+    assert rel.metadata["notes"] == ["first"]
+    rel.assumptions.append("source")
+    assert edge.assumptions == []
+    assert copied.remove_pattern(prop.id)
+    assert source.get_relationship(rel.id) is rel
+    assert path.read_bytes() == persisted
+
+
 class TestHotSwapDimension(unittest.TestCase):
     """Test hot_swap_dimension with PatternType enum."""
 
@@ -177,8 +210,67 @@ class TestHotSwapDimension(unittest.TestCase):
 
     def test_hot_swap_with_string(self):
         """Hot swap using string dimension names."""
+        metrics = self.framework.get_metrics()
         count = self.framework.hot_swap_dimension("property", "perspective")
         self.assertEqual(count, 1)
+        self.assertIsNone(self.rel.property_id)
+        self.assertEqual(self.rel.perspective_id, self.prop.id)
+        self.assertEqual(self.rel.process_id, self.proc.id)
+        self.assertNotIn(self.prop.id, self.framework._relationship_index["property"])
+        self.assertEqual(
+            self.framework._relationship_index["perspective"][self.prop.id], [self.rel.id]
+        )
+        self.assertIsNot(self.framework.get_metrics(), metrics)
+
+    def test_same_dimension_is_a_noop(self) -> None:
+        """A same-axis request cannot erase an endpoint or refresh its timestamp."""
+        before = self.rel.model_dump()
+        self.assertEqual(self.framework.hot_swap_dimension("property", PatternType.PROPERTY), 0)
+        self.assertEqual(self.rel.model_dump(), before)
+
+    def test_occupied_target_keeps_both_endpoints(self) -> None:
+        """Reject a move that would collapse a two-axis relationship."""
+        before = self.rel.model_dump()
+        with self.assertRaisesRegex(ValueError, "process"):
+            self.framework.hot_swap_dimension("property", "process")
+        self.assertEqual(self.rel.model_dump(), before)
+        self.assertEqual(self.framework.get_relationships_by_pattern(self.proc.id), [self.rel])
+
+    def test_conflict_after_valid_move_is_atomic(self) -> None:
+        """A later three-axis conflict must leave the whole graph untouched."""
+        full = Relationship(
+            property_id=self.prop.id, process_id=self.proc.id, perspective_id=self.persp.id
+        )
+        self.framework.add_relationship(full)
+        before = [r.model_dump() for r in self.framework.get_all_relationships()]
+        metrics = self.framework.get_metrics()
+        with self.assertRaisesRegex(ValueError, "perspective"):
+            self.framework.hot_swap_dimension(PatternType.PROPERTY, PatternType.PERSPECTIVE)
+        self.assertEqual([r.model_dump() for r in self.framework.get_all_relationships()], before)
+        self.assertEqual(self.framework.get_relationships_by_pattern(self.persp.id), [full])
+        self.assertIs(self.framework.get_metrics(), metrics)
+
+    def test_invalid_reference_rejects_move(self) -> None:
+        """Preflight the other endpoint as well as the endpoint being moved."""
+        self.rel.process_id = "missing"
+        before = self.rel.model_dump()
+        with self.assertRaisesRegex(ValueError, "missing"):
+            self.framework.hot_swap_dimension("property", "perspective")
+        self.assertEqual(self.rel.model_dump(), before)
+
+    def test_empty_endpoint_rejects_move(self) -> None:
+        """A blank ID does not count as a second connected pattern."""
+        self.rel.process_id = ""
+        with self.assertRaisesRegex(ValueError, "at least two"):
+            self.framework.hot_swap_dimension("property", "perspective")
+        self.assertEqual(self.rel.property_id, self.prop.id)
+        self.assertIsNone(self.rel.perspective_id)
+
+    def test_missing_source_is_skipped(self) -> None:
+        """Relationships without the old dimension stay unchanged."""
+        before = self.rel.model_dump()
+        self.assertEqual(self.framework.hot_swap_dimension("perspective", "process"), 0)
+        self.assertEqual(self.rel.model_dump(), before)
 
     def test_hot_swap_with_pattern_type_enum(self):
         """Hot swap using PatternType enum."""

@@ -81,7 +81,11 @@ GET /patterns/{pattern_id}
   (default 100), `offset` (default 0). Response `data` contains `patterns`,
   `total_count`, `returned_count`, and `pagination`. The `domain` filter uses
   the canonical lowercase ids returned by `GET /domains` (for example
-  `healthcare`); display names such as `HealthCare` are normalized.
+  `healthcare`). Display names such as `HealthCare` are normalized. All supplied
+  filters must match. Tags match case-insensitively, and `search` checks the
+  name, description and tags. For example, `?type=property&domain=healthcare&search=dna`
+  searches only healthcare properties. `total_count` covers all matches before
+  applying `offset` and `limit`.
 - `GET /patterns/{pattern_id}` returns `data.pattern` and its
   `data.relationships`; unknown IDs return `404`.
 
@@ -93,8 +97,12 @@ GET /relationships
 
 Query parameters: `property_id`, `process_id`, `perspective_id`, `type`,
 `min_strength`, `min_confidence`, `limit` (default 100), `offset` (default 0).
-Response `data` contains `relationships`, `total_count`, `returned_count`, and
-`pagination`.
+Each ID must match its named axis. The relationship type and both inclusive
+minimums apply alongside the IDs. Each matching relationship counts once
+before pagination, including when multiple axes match. Response `data` contains
+`relationships`, `total_count`, `returned_count` and `pagination`. Both listing
+endpoints report only active filters in `metadata.filters_applied`. The
+relationship endpoint reports `type` as `relationship_type`.
 
 ### Framework
 
@@ -116,6 +124,10 @@ GET /analysis/patterns
 
 Returns `data.analysis` (`domain_comparison`, `framework_statistics`,
 `pattern_clusters`, `cross_domain_relationships`) and `data.timestamp`.
+`framework_statistics.overview` includes graph totals. `pattern_clusters`
+lists communities found by label propagation, each with `id`, `size` and
+`nodes`. The cross-domain summary reports a count, domain pairs and the
+strongest connections. Analysis failures return HTTP 500.
 
 ### Visualizations
 

@@ -24,9 +24,10 @@ Cap `-n` on shared machines; CI runs `uv run --no-sync pytest tests/
 python -m pytest -q -o addopts="" --noconftest tests/unit/test_repository_standard.py
 ```
 
-This file uses the standard library only and checks docs, manuscript
-config/sections, version `2.5.0` consistency, README, MIT license, and the
-existing CONTRIBUTING pointer. It is also collected by the full suite.
+The tests check docs, manuscript sections, version `2.5.0` consistency,
+README, MIT license and the CONTRIBUTING pointer. The profile parsing test
+requires PyYAML and skips when it is absent. The locked environment and
+compliance job include PyYAML.
 
 ## Conventions
 

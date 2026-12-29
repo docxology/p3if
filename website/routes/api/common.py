@@ -130,6 +130,7 @@ def load_framework(domain_ids: Iterable[str] | None = None) -> Any:
                     "name": name,
                     "description": raw.get("description") or name,
                     "domain": canonical_id,
+                    "tags": raw.get("tags") or [],
                 }
                 if raw.get("id"):
                     fields["id"] = raw["id"]
@@ -147,6 +148,7 @@ def load_framework(domain_ids: Iterable[str] | None = None) -> Any:
                 "property_id": raw.get("property_id"),
                 "process_id": raw.get("process_id"),
                 "perspective_id": raw.get("perspective_id"),
+                "relationship_type": raw.get("relationship_type", "general"),
                 "strength": raw.get("strength", 0.5),
                 "confidence": raw.get("confidence", 1.0),
             }
