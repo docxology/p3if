@@ -1,6 +1,6 @@
 # P3IF API index
 
-P3IF `2.5.0` provides an in-process Python API and an offline interchange CLI.
+P3IF `2026.12.29` provides an in-process Python API and an offline interchange CLI.
 The Flask portal has a separate [HTTP API reference](README.md).
 
 ## Python package

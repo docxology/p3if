@@ -988,7 +988,7 @@ wheels = [
 
 [[package]]
 name = "p3if"
-version = "2.5.0"
+version = "2026.12.29"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },

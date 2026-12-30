@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import tomllib
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -75,6 +76,20 @@ def test_compliance_profile_parses_as_yaml() -> None:
     )
 
 
+def test_manuscript_publication_keeps_the_previous_release_separate() -> None:
+    import yaml
+
+    source = (MANUSCRIPT / "config.yaml").read_text(encoding="utf-8")
+    assert len(re.findall(r"^publication:", source, re.MULTILINE)) == 1
+    config = yaml.safe_load(source)
+    publication = config["publication"]
+    assert publication["release_status"] == "unreleased"
+    assert publication["last_published_version"] == "2.5.0"
+    assert publication["last_published_version"] != config["paper"]["version"]
+    assert publication["github_repository"] == "docxology/p3if"
+    assert publication["repository_url"] == "https://github.com/docxology/p3if"
+
+
 def test_manuscript_config_lists_real_placeholder_free_sections() -> None:
     config_text = (MANUSCRIPT / "config.yaml").read_text(encoding="utf-8")
     files = _config_files(config_text)
@@ -90,14 +105,20 @@ def test_manuscript_config_lists_real_placeholder_free_sections() -> None:
         section = MANUSCRIPT / name
         assert section.is_file() and section.stat().st_size > 0, name
         assert not PLACEHOLDER.search(section.read_text(encoding="utf-8")), name
-    assert _paper_version(config_text) == "2.5.0"
+    assert _paper_version(config_text) == (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     bib = (MANUSCRIPT / "references.bib").read_text(encoding="utf-8")
     assert "@techreport{rfc8259," in bib
     assert "10.17487/RFC8259" in bib
 
 
 def test_version_is_consistent_across_metadata() -> None:
-    expected = "2.5.0"
+    expected = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    assert re.fullmatch(r"\d{4}\.\d{2}\.\d{2}(?:\.[1-9]\d*)?", expected)
+    date.fromisoformat("-".join(expected.split(".")[:3]))
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    normalized = ".".join(str(int(part)) for part in expected.split("."))
+    assert [pkg["version"] for pkg in lock["package"] if pkg["name"] == "p3if"] == [normalized]
+    assert json.loads((ROOT / ".zenodo.json").read_text(encoding="utf-8"))["version"] == expected
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert pyproject["project"]["name"] == "p3if"
     assert pyproject["project"]["version"] == expected
@@ -107,15 +128,18 @@ def test_version_is_consistent_across_metadata() -> None:
     assert re.search(rf'^version:\s*"?{re.escape(expected)}"?$', citation, re.MULTILINE)
     assert re.search(r"^license:\s*MIT\s*$", citation, re.MULTILINE)
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    released = [
+    numbered = [
         m.group(1).strip()
         for m in re.finditer(r"^##\s+\[?([^\]\s]+)\]?", changelog, re.MULTILINE)
         if m.group(1).strip().lower() != "unreleased"
     ]
-    assert released[0] == expected
+    assert numbered[0] == expected
+    if f"## [{expected}] (planned)" in changelog:
+        assert not re.search(r"^date-released:", citation, re.MULTILINE)
     assert "## [Unreleased]" in changelog
     codemeta = json.loads((ROOT / "codemeta.json").read_text(encoding="utf-8"))
     assert codemeta["version"] == expected
+    assert codemeta["dateModified"] == "-".join(expected.split(".")[:3])
     assert codemeta["codeRepository"] == "https://github.com/docxology/p3if"
     assert _paper_version((MANUSCRIPT / "config.yaml").read_text(encoding="utf-8")) == expected
 

@@ -1,6 +1,6 @@
 {
   "title": "P3IF: Properties, Processes, and Perspectives Inter-Framework",
-  "version": "2.5.0",
+  "version": "2026.12.29",
   "license": "MIT",
   "upload_type": "software",
   "description": "P3IF describes systems through Properties, Processes, and Perspectives with Python APIs, CLI tools, validation, comparison, and visualization.",

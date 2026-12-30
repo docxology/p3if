@@ -1,17 +1,27 @@
 # Versioning and releases — P3IF
 
-P3IF uses Semantic Versioning. Current version: `2.5.0` (released 2026-07-23).
+P3IF uses CalVer for new development. The planned version is `2026.12.29`.
+Use `YYYY.MM.DD` and append a positive revision such as `.1` for another
+version on the same day. Add `date-released` to the citation only when the
+software is published. The [2.5.0 release](../releases/v2.5.0.md) retains
+its July 23, 2026 publication date.
+
+Keep zero padding in the source metadata. Python packaging normalizes the
+numeric components in the lockfile and built distributions. For example,
+the source date `2027.01.03` becomes `2027.1.3` there. Regenerate the lockfile
+with `uv lock` and review the root package record before committing.
 
 ## Where the version appears
 
 | File | Field |
 | --- | --- |
-| `pyproject.toml` | `[project].version = "2.5.0"` |
-| `src/p3if/__init__.py` | `__version__ = "2.5.0"` |
-| `CITATION.cff` | `version: "2.5.0"` |
-| `CHANGELOG.md` (root) | newest released heading `## [2.5.0] - 2026-07-23`; keeps `## [Unreleased]` |
-| `codemeta.json` | `"version": "2.5.0"` |
-| `docs/manuscript/config.yaml` | `paper.version: "2.5.0"` |
+| `VERSION`, `uv.lock`, `.zenodo.json`, `compliance_profile.yaml` | project version `2026.12.29` |
+| `pyproject.toml` | `[project].version = "2026.12.29"` |
+| `src/p3if/__init__.py` | `__version__ = "2026.12.29"` |
+| `CITATION.cff` | `version: "2026.12.29"` |
+| `CHANGELOG.md` (root) | first numbered heading `## [2026.12.29] (planned)` |
+| `codemeta.json` | `"version": "2026.12.29"` |
+| `docs/manuscript/config.yaml` | `paper.version: "2026.12.29"` |
 
 Check with:
 
@@ -22,7 +32,7 @@ python scripts/check_versioning.py
 ## Changelog maintenance
 
 - `CHANGELOG.md` at the repository root satisfies the docxology standard
-  (Keep a Changelog headings; newest released heading matches the package
+  (Keep a Changelog headings; first numbered heading matches the package
   version) and links to the detailed maintained changelog at
   `docs/releases/CHANGELOG.md`.
 - `docs/releases/CHANGELOG.md` remains the authoritative detailed history

@@ -19,8 +19,8 @@ uv sync --frozen
 uv run --no-sync pytest tests/ -n 2
 ```
 
-The repository-standard checks also validate the manuscript in [docs/manuscript/config.yaml](docs/manuscript/config.yaml), render it offline, and verify version `2.5.0` consistency. See [docs/verification.md](docs/verification.md) for exact commands and [docs/guides/testing.md](docs/guides/testing.md) for the test layout.
+The repository-standard checks also validate the manuscript in [docs/manuscript/config.yaml](docs/manuscript/config.yaml), render it offline, and verify version `2026.12.29` consistency. See [docs/verification.md](docs/verification.md) for exact commands and [docs/guides/testing.md](docs/guides/testing.md) for the test layout.
 
 ## Citation
 
-See [CITATION.cff](CITATION.cff) for citation metadata, including version `2.5.0`, the MIT license, and the repository code URL. Cite the software with the metadata in `CITATION.cff`.
+See [CITATION.cff](CITATION.cff) for citation metadata, including version `2026.12.29`, the MIT license, and the repository code URL. Cite the software with the metadata in `CITATION.cff`.

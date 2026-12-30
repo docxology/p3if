@@ -8,7 +8,7 @@ complex data relationships across multiple domains.
 from importlib import import_module as _import_module
 from typing import TYPE_CHECKING as _TYPE_CHECKING
 
-__version__ = "2.5.0"
+__version__ = "2026.12.29"
 
 # Keep the manuscript CLI usable with PyYAML alone. Static consumers still
 # see the original re-exports, and runtime access loads the real classes.

@@ -7,6 +7,7 @@ import json
 import tempfile
 from pathlib import Path
 
+from p3if import __version__
 from p3if.core.framework import P3IFFramework
 from p3if.core.models import Property, Process, Perspective, Relationship
 
@@ -18,6 +19,7 @@ class TestP3IFFramework(unittest.TestCase):
         """Test framework initialization."""
         framework = P3IFFramework()
 
+        self.assertEqual(framework.metadata["version"], __version__)
         self.assertEqual(framework._patterns, {})
         self.assertEqual(framework._relationships, {})
         # Pattern index contains defaultdict objects, check structure instead of equality
@@ -414,7 +416,7 @@ class TestP3IFFramework(unittest.TestCase):
 
             self.assertIn("patterns", data)
             self.assertIn("relationships", data)
-            self.assertIn("framework_metadata", data)
+            self.assertEqual(data["framework_metadata"]["framework_version"], __version__)
             self.assertEqual(len(data["patterns"]), 2)
             self.assertEqual(len(data["relationships"]), 0)
 

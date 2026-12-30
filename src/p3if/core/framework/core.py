@@ -17,6 +17,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from .metrics import FrameworkMetrics
+from p3if import __version__
 from p3if.core.models import (
     Property,
     Process,
@@ -108,7 +109,7 @@ class P3IFFramework(MetadataMixin):
         # Initialize metadata
         self.metadata = {
             "created_at": datetime.now(UTC),
-            "version": "2.5.0",
+            "version": __version__,
             "framework_type": "enhanced_p3if",
         }
 
@@ -783,7 +784,7 @@ class P3IFFramework(MetadataMixin):
                 "framework_metadata": (
                     {
                         "exported_at": datetime.now(UTC).isoformat(),
-                        "framework_version": "2.5.0",
+                        "framework_version": __version__,
                         "total_patterns": len(self._patterns),
                         "total_relationships": len(self._relationships),
                         "exporter": "p3if-enhanced",
