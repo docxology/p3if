@@ -13,6 +13,6 @@ documentation map ([../documentation-index.md](../documentation-index.md)).
 - [testing.md](testing.md) — pytest suites, standard contract tests, and CI.
 - [manuscript-rendering.md](manuscript-rendering.md) — manuscript sections,
   offline standard render, and pinned Template rebuild.
-- [versioning-and-releases.md](versioning-and-releases.md) — version `2.5.0`
+- [versioning-and-releases.md](versioning-and-releases.md) — version `2026.12.29`
   consistency, changelog mirror, and release steps.
 - [AGENTS.md](AGENTS.md) — folder working rules.

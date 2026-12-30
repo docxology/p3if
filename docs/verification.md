@@ -32,7 +32,7 @@ python -m pytest -q -o addopts="" --noconftest tests/unit/test_repository_standa
 
 Proves: required standard docs exist; `docs/manuscript/config.yaml` lists the
 six real sections, which exist, are non-empty, and contain no placeholders;
-`references.bib` cites RFC 8259; version `2.5.0` agrees across
+`references.bib` cites RFC 8259; version `2026.12.29` agrees across
 `pyproject.toml`, `src/p3if/__init__.py`, `CITATION.cff`, root `CHANGELOG.md`,
 `codemeta.json`, and `docs/manuscript/config.yaml`; README mentions docs,
 test, license, and citation; MIT license and existing CONTRIBUTING pointer are
@@ -77,10 +77,10 @@ python scripts/check_versioning.py
 Expected:
 
 ```text
-PASS pyproject version: 2.5.0
-PASS src/p3if/__init__.py __version__: 2.5.0
-PASS CITATION.cff version: 2.5.0
-PASS CHANGELOG newest: 2.5.0
+PASS pyproject version: 2026.12.29
+PASS src/p3if/__init__.py __version__: 2026.12.29
+PASS CITATION.cff version: 2026.12.29
+PASS CHANGELOG newest: 2026.12.29
 ```
 
 ## 5. Repository compliance audit

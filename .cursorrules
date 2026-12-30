@@ -34,7 +34,7 @@
 - Do not use relative imports that reach outside of a package
 
 ## Version Control
-- Use semantic versioning for releases
+- Use CalVer for new development and preserve historical release identifiers
 - Provide descriptive commit messages
 - Reference issue numbers when applicable
 

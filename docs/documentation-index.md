@@ -14,7 +14,7 @@ standard-compliance surfaces are listed first.
 | [api/index.md](api/index.md) | Python package, CLI, and web API index |
 | [guides/testing.md](guides/testing.md) | Pytest suites, standard contract tests, and CI |
 | [guides/manuscript-rendering.md](guides/manuscript-rendering.md) | Manuscript sections, offline render, and pinned Template rebuild |
-| [guides/versioning-and-releases.md](guides/versioning-and-releases.md) | Version 2.5.0 consistency, changelog mirror, and release steps |
+| [guides/versioning-and-releases.md](guides/versioning-and-releases.md) | Development version consistency, changelog mirror, and release steps |
 | [releases/v2.5.0.md](releases/v2.5.0.md) | Release notes v2.5.0 and standard adoption |
 | [manuscript/figures/README.md](manuscript/figures/README.md) | Manuscript figure assets and generation notes |
 

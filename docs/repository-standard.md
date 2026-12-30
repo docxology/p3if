@@ -8,7 +8,7 @@ This repository follows the docxology public-repository standard described in
 - Required layout: `docs/`, `docs/manuscript/`, `docs/api/`, `docs/guides/`,
   `tests/`, `.github/workflows/`.
 - Release metadata: `README.md`, `LICENSE` (MIT), `CITATION.cff` (version
-  `2.5.0`, license `MIT`), root `CHANGELOG.md` (mirrors released headings and
+  `2026.12.29`, license `MIT`), root `CHANGELOG.md` (mirrors released headings and
   links to the detailed `docs/releases/CHANGELOG.md`), `AGENTS.md`,
   `CONTRIBUTING.md` (kept unchanged; points to `docs/contributing.md`),
   `pyproject.toml`, `codemeta.json`, `compliance_profile.yaml`, `run.sh`.
@@ -16,26 +16,25 @@ This repository follows the docxology public-repository standard described in
 
 ## Package layout and manifest
 
-- Python package at `src/p3if` (`__version__ = "2.5.0"`), requiring Python
-  3.13 or later; `pyproject.toml` declares version `2.5.0`, MIT license, the
+- Python package at `src/p3if` (`__version__ = "2026.12.29"`), requiring Python
+  3.13 or later; `pyproject.toml` declares version `2026.12.29`, MIT license, the
   console script `p3if = "p3if.cli:main"`, dependencies, optional extras, and
   dev dependency group; `uv.lock` locks the environment.
 - `CITATION.cff` carries title, author, repository code, `license: MIT`, and
-  `version: "2.5.0"`.
-- `codemeta.json` carries name P3IF, version `2.5.0`, MIT license URL, and the
+  `version: "2026.12.29"`.
+- `codemeta.json` carries name P3IF, version `2026.12.29`, MIT license URL, and the
   correct repository URL.
 
 ## Versioning
 
-Semantic Versioning: `2.5.0` (released 2026-07-23 per
-`docs/releases/CHANGELOG.md`). It agrees in:
+The planned development version is `2026.12.29`. Keep these CalVer fields in sync.
 
 | File | Field |
 | --- | --- |
 | `pyproject.toml` | `[project].version` |
 | `src/p3if/__init__.py` | `__version__` |
 | `CITATION.cff` | `version` |
-| `CHANGELOG.md` (root) | newest released heading `## [2.5.0] - 2026-07-23` |
+| `CHANGELOG.md` (root) | first numbered heading `## [2026.12.29] (planned)` |
 | `codemeta.json` | `"version"` |
 | `docs/manuscript/config.yaml` | `paper.version` |
 
@@ -71,7 +70,7 @@ are preserved unchanged.
   (cap workers on shared machines).
 - `tests/unit/test_repository_standard.py` parses the compliance profile with
   PyYAML when available. It also checks the required docs, placeholder-free
-  manuscript sections, version `2.5.0` consistency, README test and citation
+  manuscript sections, version `2026.12.29` consistency, README test and citation
   text, MIT license and existing CONTRIBUTING pointer.
 - Existing `.github/workflows/ci.yml` matrix (Python 3.13, 3.14, 3.15.2) runs
   `uv lock --check`, `uv sync --frozen`, ruff, black, mypy, `pytest tests/

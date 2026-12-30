@@ -13,8 +13,8 @@ manifest:
   dependency_lock: uv.lock
   python_requires: ">=3.13"
 versioning:
-  scheme: semver
-  current: "2.5.0"
+  scheme: calver
+  current: "2026.12.29"
   sources:
     - pyproject.toml
     - src/p3if/__init__.py
