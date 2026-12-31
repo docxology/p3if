@@ -35,6 +35,11 @@ standard.
   counts each relationship once and returns computed pattern analysis.
 - YAML readers can load the compliance profile's license description.
 
+### Security
+
+- Update locked kaleido to 1.5.2 (and choreographer to 1.4.0), which drops the
+  orjson dependency and removes the unpatched orjson package from `uv.lock`.
+
 ## [2026.12.29] (planned)
 
 ### Changed
